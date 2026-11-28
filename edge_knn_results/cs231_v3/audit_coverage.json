@@ -1,0 +1,9 @@
+{
+  "all_unordered_pairs": 7998000,
+  "dhash_threshold": 5,
+  "phash_threshold": 6,
+  "screen_candidates": 108,
+  "audit_pairs_including_history": 114,
+  "reviewed_pairs": 114,
+  "unresolved_pairs": 4
+}

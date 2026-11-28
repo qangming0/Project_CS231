@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "fresh_kernel_sequential": true,
+  "code_cells": 23,
+  "errors": 0,
+  "correctness_warnings": 0,
+  "image_outputs": 27,
+  "algorithm_checks": 78,
+  "unit_tests": 27,
+  "real_cv_vote_comparisons": 400,
+  "real_cv_predictions_verified": 157600,
+  "manifest_sha256": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
+  "notebook_sha256": "22f2a66eeca676efe4d3e31f0d103affe45a10a1a48313750e4d43b989c4a8b6",
+  "audit_evidence_images": 114,
+  "error_images_reviewed": 120,
+  "expected_artifacts_checked": [
+    "outer_folds.csv",
+    "final_cv_folds.csv",
+    "nested_outer_results.csv",
+    "nested_oof_predictions.csv",
+    "main_selection.json",
+    "selection_before_test.json",
+    "test_summary.csv",
+    "bootstrap_intervals.csv",
+    "error_analysis.csv",
+    "timing_medians.csv",
+    "slide_correspondence.csv",
+    "audit.csv",
+    "manifest_changes_v2.csv"
+  ]
+}

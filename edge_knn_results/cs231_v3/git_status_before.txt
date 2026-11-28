@@ -1,0 +1,21 @@
+ M CS231_Edge_KNN_Baseline.ipynb
+?? .github/
+?? .gitignore
+?? .vscode/
+?? CS231_ResNet18_Transfer_Learning.ipynb
+?? README.md
+?? configs/
+?? data/
+?? demo.py
+?? docs/
+?? edge_knn_results/
+?? notebooks/
+?? presentation/
+?? pyproject.toml
+?? reports/
+?? requirements-edge-knn.txt
+?? requirements-local.txt
+?? requirements-vlr40-local.txt
+?? scripts/
+?? src/
+?? tests/

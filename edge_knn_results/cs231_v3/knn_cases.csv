@@ -1,0 +1,7 @@
+relative_path,true_label,predicted,nearest_label,nearest_distance,winning_label
+test/Abarth/Abarth (002).JPG,Abarth,Dacia,Renault,0.23533838987350464,Dacia
+test/AlfaRomeo/AlfaRomeo (020).JPG,AlfaRomeo,Jaguar,AlfaRomeo,0.19368129968643188,Jaguar
+test/AstonMartin/AstonMartin (002).JPG,AstonMartin,Jeep,LandRover,0.3356765806674957,Jeep
+test/Audi/Audi (002).JPG,Audi,Huyndai,Infiniti,0.28480464220046997,Huyndai
+test/BMW/BMW (004).JPG,BMW,Suzuki,BMW,0.2898780405521393,Suzuki
+test/Bentley/Bentley (002).jpg,Bentley,Mini,Bentley,0.25805655121803284,Mini

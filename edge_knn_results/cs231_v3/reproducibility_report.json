@@ -1,0 +1,30 @@
+{
+  "run_id": "20261128T054535976605Z",
+  "status": "PASS",
+  "independent_process": true,
+  "raw_images": 4000,
+  "audit_pairs": 114,
+  "manifest_sha256": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
+  "fold_files": 7,
+  "algorithm_tests": 78,
+  "predictions": [
+    {
+      "model": "main",
+      "images": 2000,
+      "mismatches": 0,
+      "feature_sha256": "0cca4d1bfc806e16f38df1e2d1e19c01da730622f2c82d44aec7f9f76cfcfa4b"
+    },
+    {
+      "model": "improved",
+      "images": 2000,
+      "mismatches": 0,
+      "feature_sha256": "b39d703e128d676ac446a5333864537b27ac27d7e469ecd7b82e7624b732db83"
+    }
+  ],
+  "original_data_unchanged": true,
+  "legacy_notebook_and_configs_unchanged": [
+    "CS231_ResNet18_Transfer_Learning.ipynb",
+    "configs/vlr40.yaml",
+    "configs/vlr40_official.yaml"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "manifest_sha256": "0a8ecc064a38d1875e1adbdb1f7f2a0443b37cbeb35e0ced9e05834c2dc781de",
+  "previous_manifest_sha256": "169c200be8fc4d4464a5bdd21be29915ecc60ca1ff9af470275f3e687bfdcb11",
+  "data_status": "audit_with_unresolved_pairs",
+  "seed": 42,
+  "before": 4000,
+  "after": 3976,
+  "counts": {
+    "test": 2000,
+    "train": 1572,
+    "val": 404
+  },
+  "restored": 5,
+  "exclusions": {
+    "visually_confirmed_near_duplicate_with_test": 23,
+    "exact_duplicate_with_test": 1
+  },
+  "uncertain_pairs": 5,
+  "decisions_sha256": "250fc4266910fc12e5bf106ba2b2ed5e9955dcd2983db21f7c4ea60777f32df5",
+  "limitations": "dHash candidate screening is incomplete; uncertain cross-test pairs are retained, not verified duplicates. No confirmed different-instance pair was identified in this candidate set."
+}

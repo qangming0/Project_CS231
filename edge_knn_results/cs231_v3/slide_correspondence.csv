@@ -1,0 +1,12 @@
+component,document,slides,course_content,notebook_parameters,correspondence,change_or_limit
+RGB/Gray,T2.Anhso.pdf,59–63,Ảnh mức xám 256 mức,cv2 RGB2GRAY uint8,Khái niệm phù hợp; trọng số và làm tròn là OpenCV,Không gán công thức chuyển đổi cụ thể cho slide
+Correlation/filtering,T8.Classification - CNN.pdf; T6.Dac trung Canh.pdf,10–19; 39–40,Cửa sổ kernel; ví dụ filter2D/convolve,"filter2D CV_32F, replicate",Có khác quy ước lật kernel/dấu,Ghi y tăng xuống; convolution đảo dấu Sobel
+Sobel,T6.Dac trung Canh.pdf,"34,39","Gx,Gy 3×3; hypot; max scaling","kernel34, float signed, magnitude L2",Magnitude tương đương sau L2 với scale dương,Không lượng tử/clipping uint8; hướng không làm feature
+Laplacian,T6.Dac trung Canh.pdf,38,Đạo hàm bậc hai; 4-neighbors,"response có dấu, abs để chiếu",Kernel trùng; abs là lựa chọn khai thác feature,Không gọi là zero-crossing; slide38 không bắt buộc zero-crossing
+Gaussian/LoG,T6.Dac trung Canh.pdf,27,"LoG được liệt kê, không cho sigma/kernel","sigma .5,.8,1,1.5,2; k=2ceil(3sigma)+1",Tham số do nhóm thiết kế để kiểm chứng,Không gọi sigma1/kernel5 là yêu cầu người dùng
+Canny,T6.Dac trung Canh.pdf,"2,27",Optimal Edge Detection: Canny,"Gaussian riêng, aperture3, L2, lưới ngưỡng",Slide không trình bày chi tiết năm bước/ngưỡng,Năm bước theo OpenCV; kiểm tra NMS/hysteresis có kiểm soát
+Edge Projection,T6.Dac trung Canh.pdf,43–45,row_sum nối col_sum; ảnh256,"ảnh128,256chiều, L2","Cùng cách chiếu, kích thước nhóm chọn",Giải thích mất cấu trúc cục bộ và ảnh hưởng xoay
+KNN/Euclidean,T5.Classification_KNN_ Linear Classifier.pdf,"4,9–15",K lân cận; uniform/distance; CV chọn K,Euclidean; K1..41 và nhánh61/81,Cùng thuật toán; chọn trên CV phát triển,Giải thích zero distance và tie theo thứ tự nhãn sklearn
+Resize/padding/L2,T8.Classification - CNN.pdf; T6.Dac trung Canh.pdf,18–19;45,Padding và phép chiếu,"128 bảo toàn tỉ lệ; P0/P1/P2, L2","Thiết kế nhóm, không phải toàn bộ slide quy định",Chọn policy chung chỉ trong inner/final CV
+Nested Group CV,T5.Classification_KNN_ Linear Classifier.pdf,15,Dùng cross-validation chọn K,outer5/inner3 SGKF,Mở rộng protocol để kiểm soát lựa chọn/leakage,Không gán nested/group CV cho slide
+Độ đo đánh giá,T4.Classification.pdf,"22–25,31,33–45,52,61–63",Precision=TP/(TP+FP); Recall=TP/(TP+FN); F1 điều hòa; macro trung bình theo lớp,"Accuracy, Macro-P/R/F1 đủ40nhãn; zero_division0; CM hàng thật/cột dự đoán",Theo định nghĩa và ví dụ61–62; kiểm tra độc lập bằng sklearn,"Ở lớp Dog, bảng63 đảo phân số P/R so với61–62; theo định nghĩa, không sao chép nhầm"

@@ -1,0 +1,11 @@
+tag,count,denominator,fraction_of_reviewed_errors
+background_interference,23,120,0.19166666666666668
+similar_logo_shape,0,120,0.0
+rotation,21,120,0.175
+perspective_distortion,25,120,0.20833333333333334
+low_contrast,11,120,0.09166666666666666
+blur,17,120,0.14166666666666666
+reflection,63,120,0.525
+fine_details,47,120,0.39166666666666666
+edge_projection_limitation,0,120,0.0
+unknown,2,120,0.016666666666666666

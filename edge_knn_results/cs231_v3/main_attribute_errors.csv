@@ -1,0 +1,17 @@
+attribute,group,total,correct,incorrect,accuracy,error_rate,classes_present,metrics_policy
+aspect_ratio_bin,0,705,297,408,0.42127659574468085,0.5787234042553191,35,accuracy uses all images in group; no macro score when classes absent
+aspect_ratio_bin,1,627,232,395,0.3700159489633174,0.6299840510366825,38,accuracy uses all images in group; no macro score when classes absent
+aspect_ratio_bin,2,668,305,363,0.4565868263473054,0.5434131736526946,20,accuracy uses all images in group; no macro score when classes absent
+padding_ratio_bin,0,642,257,385,0.40031152647975077,0.5996884735202492,36,accuracy uses all images in group; no macro score when classes absent
+padding_ratio_bin,1,684,268,416,0.391812865497076,0.6081871345029239,37,accuracy uses all images in group; no macro score when classes absent
+padding_ratio_bin,2,674,309,365,0.45845697329376855,0.5415430267062314,22,accuracy uses all images in group; no macro score when classes absent
+brightness_bin,0,683,250,433,0.36603221083455345,0.6339677891654465,40,accuracy uses all images in group; no macro score when classes absent
+brightness_bin,1,657,274,383,0.4170471841704718,0.5829528158295282,40,accuracy uses all images in group; no macro score when classes absent
+brightness_bin,2,660,310,350,0.4696969696969697,0.5303030303030303,40,accuracy uses all images in group; no macro score when classes absent
+contrast_bin,0,660,262,398,0.396969696969697,0.603030303030303,40,accuracy uses all images in group; no macro score when classes absent
+contrast_bin,1,650,268,382,0.4123076923076923,0.5876923076923077,40,accuracy uses all images in group; no macro score when classes absent
+contrast_bin,2,690,304,386,0.4405797101449275,0.5594202898550724,40,accuracy uses all images in group; no macro score when classes absent
+sharpness_bin,0,649,275,374,0.423728813559322,0.576271186440678,40,accuracy uses all images in group; no macro score when classes absent
+sharpness_bin,1,692,272,420,0.3930635838150289,0.6069364161849711,40,accuracy uses all images in group; no macro score when classes absent
+sharpness_bin,2,659,287,372,0.4355083459787557,0.5644916540212443,40,accuracy uses all images in group; no macro score when classes absent
+alignment_status,disabled,2000,834,1166,0.417,0.583,40,accuracy uses all images in group; no macro score when classes absent

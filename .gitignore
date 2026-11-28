@@ -1,0 +1,28 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+data/archive/*
+!data/archive/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+artifacts/*
+!artifacts/.gitkeep
+*.egg-info/
+.DS_Store
+
+# Keep every local dataset/archive out of version control.
+data/raw/*
+!data/raw/.gitkeep
+data/*.zip
+data/*.tar*
+data/derived/
+
+# VLR-40 download and extracted source images stay local.
+data/dr233ns3g6-3/
+
+# Keep bulky experiment caches and local history out of commits.
+edge_knn_results/**/feature_cache/
+edge_knn_results/**/previous/
+edge_knn_results/history/

@@ -1,0 +1,60 @@
+[
+  {
+    "config": {
+      "detector": "log",
+      "padding": "P2",
+      "params": {
+        "sigma": 1.0
+      },
+      "color_mode": "gray",
+      "alignment": false,
+      "k": 9,
+      "weights": "distance"
+    },
+    "macro_f1_mean": 0.42113424789148607,
+    "accuracy_mean": 0.4141891305053017
+  },
+  {
+    "config": {
+      "detector": "sobel",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "gray",
+      "alignment": false,
+      "k": 11,
+      "weights": "distance"
+    },
+    "macro_f1_mean": 0.3935074441272931,
+    "accuracy_mean": 0.38879782492907944
+  },
+  {
+    "config": {
+      "detector": "laplacian",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "gray",
+      "alignment": false,
+      "k": 7,
+      "weights": "distance"
+    },
+    "macro_f1_mean": 0.3777202583679717,
+    "accuracy_mean": 0.3781659964401081
+  },
+  {
+    "config": {
+      "detector": "canny",
+      "padding": "P2",
+      "params": {
+        "high": 150,
+        "low": 50,
+        "sigma": 0.8
+      },
+      "color_mode": "gray",
+      "alignment": false,
+      "k": 11,
+      "weights": "distance"
+    },
+    "macro_f1_mean": 0.293813412359618,
+    "accuracy_mean": 0.3035949728299257
+  }
+]

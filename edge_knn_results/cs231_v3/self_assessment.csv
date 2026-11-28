@@ -1,0 +1,9 @@
+criterion,status,evidence,remaining_limit
+Bám sát môn học,PASS có giới hạn,slide_correspondence.csv; 78 checks,"LoG/Canny params, PCA/nested CV là thiết kế nhóm"
+Thiết kế thực nghiệm,PASS,outer/inner/final folds; experiment_protocol.json,"Search theo bước; supplement là chọn trên phát triển, chưa đánh giá độc lập"
+Cleaning và leakage,PASS có giới hạn,raw_metadata.csv; audit.csv; audit_transform_probes.csv,4 cặp uncertain; screening không chứng minh độc lập nguồn
+Preprocessing,PASS có giới hạn,padding_edge_diagnostics.csv; padding_reference_folds.csv; profiles,Border và PCA theo nền vẫn là hạn chế
+Thuật toán,PASS,algorithm_verification.csv; pytest.log; real_cv_vote_verification.csv,"Canny kiểm chứng qua API, không tự viết lại"
+Phân tích kết quả,PASS có giới hạn,per_class/attribute_errors; 120 error reviews; paired bootstrap,Quan sát contact sheet không chứng minh nhân quả; test đã từng quan sát
+Đơn giản và trình bày,PASS có giới hạn,"20 mục notebook, không class/framework mới",Audit/CV/analysis chi tiết nằm trong module
+Tái lập,PASS có giới hạn,execution_check.json; reproducibility_report.json; provenance_history/,Dữ liệu/slide cục bộ; chưa kiểm chứng qua mọi phiên bản/OS

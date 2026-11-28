@@ -1,0 +1,212 @@
+[
+  {
+    "config": {
+      "detector": "log",
+      "padding": "P2",
+      "params": {
+        "sigma": 1.0
+      },
+      "color_mode": "rgb",
+      "alignment": false,
+      "k": 9,
+      "weights": "distance"
+    },
+    "mean_f1": 0.43292655012885606,
+    "mean_accuracy": 0.4233623398598018,
+    "matched_gain": 0.011792302237369911,
+    "positive_folds": 4,
+    "eligible": true
+  },
+  {
+    "config": {
+      "detector": "log",
+      "padding": "P2",
+      "params": {
+        "sigma": 1.0
+      },
+      "color_mode": "gray",
+      "alignment": true,
+      "k": 9,
+      "weights": "distance"
+    },
+    "mean_f1": 0.4258217037724723,
+    "mean_accuracy": 0.4162144337815114,
+    "matched_gain": 0.004687455880986258,
+    "positive_folds": 4,
+    "eligible": false
+  },
+  {
+    "config": {
+      "detector": "log",
+      "padding": "P2",
+      "params": {
+        "sigma": 1.0
+      },
+      "color_mode": "rgb",
+      "alignment": true,
+      "k": 9,
+      "weights": "distance"
+    },
+    "mean_f1": 0.4383886075258784,
+    "mean_accuracy": 0.42791038427369105,
+    "matched_gain": 0.017254359634392213,
+    "positive_folds": 5,
+    "eligible": true
+  },
+  {
+    "config": {
+      "detector": "sobel",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "rgb",
+      "alignment": false,
+      "k": 11,
+      "weights": "distance"
+    },
+    "mean_f1": 0.4150535170313379,
+    "mean_accuracy": 0.40507758094777674,
+    "matched_gain": 0.021546072904044734,
+    "positive_folds": 4,
+    "eligible": true
+  },
+  {
+    "config": {
+      "detector": "sobel",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "gray",
+      "alignment": true,
+      "k": 11,
+      "weights": "distance"
+    },
+    "mean_f1": 0.40002350279948207,
+    "mean_accuracy": 0.3908384581335995,
+    "matched_gain": 0.00651605867218894,
+    "positive_folds": 3,
+    "eligible": false
+  },
+  {
+    "config": {
+      "detector": "sobel",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "rgb",
+      "alignment": true,
+      "k": 11,
+      "weights": "distance"
+    },
+    "mean_f1": 0.41688837445780047,
+    "mean_accuracy": 0.4045596857417017,
+    "matched_gain": 0.02338093033050731,
+    "positive_folds": 4,
+    "eligible": true
+  },
+  {
+    "config": {
+      "detector": "laplacian",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "rgb",
+      "alignment": false,
+      "k": 7,
+      "weights": "distance"
+    },
+    "mean_f1": 0.38571444359163215,
+    "mean_accuracy": 0.3842498066754774,
+    "matched_gain": 0.007994185223660511,
+    "positive_folds": 4,
+    "eligible": true
+  },
+  {
+    "config": {
+      "detector": "laplacian",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "gray",
+      "alignment": true,
+      "k": 7,
+      "weights": "distance"
+    },
+    "mean_f1": 0.3928232220058915,
+    "mean_accuracy": 0.3923716864072194,
+    "matched_gain": 0.015102963637919752,
+    "positive_folds": 4,
+    "eligible": true
+  },
+  {
+    "config": {
+      "detector": "laplacian",
+      "padding": "P2",
+      "params": {},
+      "color_mode": "rgb",
+      "alignment": true,
+      "k": 7,
+      "weights": "distance"
+    },
+    "mean_f1": 0.403742145910582,
+    "mean_accuracy": 0.39998862027505966,
+    "matched_gain": 0.026021887542610322,
+    "positive_folds": 4,
+    "eligible": true
+  },
+  {
+    "config": {
+      "detector": "canny",
+      "padding": "P2",
+      "params": {
+        "high": 150,
+        "low": 50,
+        "sigma": 0.8
+      },
+      "color_mode": "rgb",
+      "alignment": false,
+      "k": 11,
+      "weights": "distance"
+    },
+    "mean_f1": 0.29221013423941006,
+    "mean_accuracy": 0.2980213928364762,
+    "matched_gain": -0.0016032781202079294,
+    "positive_folds": 2,
+    "eligible": false
+  },
+  {
+    "config": {
+      "detector": "canny",
+      "padding": "P2",
+      "params": {
+        "high": 150,
+        "low": 50,
+        "sigma": 0.8
+      },
+      "color_mode": "gray",
+      "alignment": true,
+      "k": 11,
+      "weights": "distance"
+    },
+    "mean_f1": 0.3018396662426162,
+    "mean_accuracy": 0.3055945343835119,
+    "matched_gain": 0.008026253882998203,
+    "positive_folds": 3,
+    "eligible": false
+  },
+  {
+    "config": {
+      "detector": "canny",
+      "padding": "P2",
+      "params": {
+        "high": 150,
+        "low": 50,
+        "sigma": 0.8
+      },
+      "color_mode": "rgb",
+      "alignment": true,
+      "k": 11,
+      "weights": "distance"
+    },
+    "mean_f1": 0.30610979817438766,
+    "mean_accuracy": 0.3081454763108135,
+    "matched_gain": 0.012296385814769628,
+    "positive_folds": 4,
+    "eligible": true
+  }
+]

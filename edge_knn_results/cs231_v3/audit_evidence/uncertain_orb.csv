@@ -1,0 +1,6 @@
+relative_a,relative_b,orb_ratio_matches,ransac_inliers,median_error_px
+test/Peugeot/Peugeot (010).JPG,train/Peugeot/Peugeot (015).JPG,25,14,1.185887336730957
+test/Saab/Saab (088).JPG,train/Saab/Saab (077).JPG,158,118,1.1931992769241333
+test/Saab/Saab (088).JPG,train/Saab/Saab (087).JPG,28,16,1.2390952110290527
+train/LandRover/LandRover (005).JPG,train/LandRover/LandRover (011).JPG,1041,995,0.9365385174751282
+train/Saab/Saab (055).JPG,train/Saab/Saab (087).JPG,7,6,0.05352933332324028
