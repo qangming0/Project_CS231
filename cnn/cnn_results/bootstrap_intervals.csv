@@ -1,0 +1,7 @@
+comparison,metric,point,ci_low,ci_high,replicates,groups
+ResNet18 (pretrained) · RGB,accuracy,0.9895,0.984945036803638,0.9935162094763093,2000,1989
+ResNet18 (pretrained) · RGB,macro_f1,0.9895170031501259,0.9846132427693483,0.9936607085661648,2000,1989
+ResNet18 (pretrained) · RGB − Edge-KNN v3 chính · Xám,accuracy,0.5725,0.5502982131005743,0.5940070712136408,2000,1989
+ResNet18 (pretrained) · RGB − Edge-KNN v3 chính · Xám,macro_f1,0.564275627029057,0.5446006655831805,0.5881797118503698,2000,1989
+ResNet18 (pretrained) · RGB − Edge-KNN v3 bổ sung · RGB + căn chỉnh,accuracy,0.546,0.5242372760200029,0.5682048957968359,2000,1989
+ResNet18 (pretrained) · RGB − Edge-KNN v3 bổ sung · RGB + căn chỉnh,macro_f1,0.5383816969924569,0.5193575328248761,0.5625761389673958,2000,1989
