@@ -1,0 +1,77 @@
+{
+  "resnet18_rgb_foldfull_11973627f0.pt": {
+    "sha256": "c353bb468b23ea9d99238f5d6709707208bac12b802100c5f123afc4317ea2f2",
+    "bytes": 44868939,
+    "key": {
+      "cache_version": 2,
+      "name": "resnet18_rgb",
+      "cfg": {
+        "arch": "resnet18",
+        "color": "rgb",
+        "epochs": 15,
+        "lr": 0.003,
+        "backbone_lr_mult": 0.1,
+        "weight_decay": 0.01,
+        "weights": "gluon_v1b"
+      },
+      "fold": "full",
+      "data": "0048bb09e2e0",
+      "manifest_sha256": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
+      "folds_sha256": "2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2",
+      "image_size": 128,
+      "batch_size": 64,
+      "label_smoothing": 0.1,
+      "seed": 42,
+      "precision": "bf16",
+      "code_sha256": "d330482e7d53cf605d03768e1bb86c0908a3799082153e9a388b01e2a60f768b"
+    },
+    "environment": {
+      "python": "3.13.18",
+      "torch": "2.15.0+cu132",
+      "torchvision": "0.29.2+cu132",
+      "opencv": "5.0.0",
+      "numpy": "2.5.3",
+      "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+      "device": "cpu",
+      "num_workers": 2
+    },
+    "migrated_from": "resnet18_rgb_foldfull_9c2449d0de.pt"
+  },
+  "scratch_gray_foldfull_f75a7a53b1.pt": {
+    "sha256": "62957c1ea557582dde2e22292c53d8b153334e240257f647f1457895f6a8f08e",
+    "bytes": 4569661,
+    "key": {
+      "cache_version": 2,
+      "name": "scratch_gray",
+      "cfg": {
+        "arch": "simple_cnn",
+        "color": "gray",
+        "epochs": 40,
+        "lr": 0.002,
+        "backbone_lr_mult": 1.0,
+        "weight_decay": 0.05
+      },
+      "fold": "full",
+      "data": "0048bb09e2e0",
+      "manifest_sha256": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
+      "folds_sha256": "2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2",
+      "image_size": 128,
+      "batch_size": 64,
+      "label_smoothing": 0.1,
+      "seed": 42,
+      "precision": "bf16",
+      "code_sha256": "d330482e7d53cf605d03768e1bb86c0908a3799082153e9a388b01e2a60f768b"
+    },
+    "environment": {
+      "python": "3.13.18",
+      "torch": "2.15.0+cu132",
+      "torchvision": "0.29.2+cu132",
+      "opencv": "5.0.0",
+      "numpy": "2.5.3",
+      "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+      "device": "cpu",
+      "num_workers": 2
+    },
+    "migrated_from": "scratch_gray_foldfull_15e48b0d49.pt"
+  }
+}
