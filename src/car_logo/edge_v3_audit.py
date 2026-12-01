@@ -2,6 +2,7 @@
 from pathlib import Path
 from hashlib import sha256
 from itertools import combinations
+from io import StringIO
 import json
 
 import cv2
@@ -24,6 +25,22 @@ def write_locked(path, payload):
             handle.write(payload)
 
 
+def verify_locked_table(path, frame):
+    """Compare every stable field; historical absolute paths are not image identity."""
+    identity = frame.drop(columns='path', errors='ignore')
+    if path.exists():
+        saved = pd.read_csv(path, dtype=str, keep_default_na=False).drop(columns='path', errors='ignore')
+        current = pd.read_csv(StringIO(identity.to_csv(index=False)), dtype=str, keep_default_na=False)
+        pd.testing.assert_frame_equal(saved, current, check_exact=True)
+    else:
+        write_locked(path, identity.to_csv(index=False).encode())
+
+
+def runtime_paths(frame, data_root):
+    """Attach image locations in memory, never read the historical path column."""
+    return frame.assign(path=frame.relative_path.map(lambda relative: str(data_root / relative)))
+
+
 def phash(image):
     gray = np.asarray(image.convert('L').resize((32, 32), Image.Resampling.LANCZOS), dtype=np.float32)
     block = cv2.dct(gray)[:8, :8].ravel()
@@ -42,7 +59,7 @@ def scan_originals(data_root):
                 image = ImageOps.exif_transpose(opened).convert('RGB')
                 image.load()  # Corrupt files fail here; no silent dropping.
                 rows.append(dict(relative_path=path.relative_to(data_root).as_posix(),
-                    path=str(path.resolve()), label=path.parent.name, source_split=split,
+                    label=path.parent.name, source_split=split,
                     width=image.width, height=image.height,
                     sha256=sha256(path.read_bytes()).hexdigest(),
                     pixel_sha256=sha256(str(image.size).encode()+image.tobytes()).hexdigest(),
@@ -161,7 +178,7 @@ def make_manifest(raw, decisions, project, out):
         else 'keep_group_for_CV' if r.source_split_a==r.source_split_b=='train' and r.relation!='distinct'
         else 'keep_unverified_report_limitation' if r.relation=='uncertain' else 'keep' for r in decisions.itertuples()])
     for name,frame in [('raw_metadata.csv',raw),('audit.csv',decisions),('split_manifest.csv',manifest),('manifest_changes_v2.csv',changes)]:
-        write_locked(out/name,frame.to_csv(index=False).encode())
+        verify_locked_table(out/name,frame)
     report=dict(raw_images=len(raw),retained=len(manifest),exclusions=pd.Series(reasons).value_counts().to_dict(),
                 counts=manifest.split.value_counts().to_dict(),unresolved=int(decisions.relation.eq('uncertain').sum()),
                 new_unreviewed=int(decisions.reviewer.eq('screening_only').sum()),

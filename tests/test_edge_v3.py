@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from car_logo.edge_v3_audit import write_locked
+from car_logo.edge_v3_audit import write_locked, verify_locked_table, runtime_paths
 from car_logo.edge_v3 import folds,evaluate_cv
 from car_logo.edge_v3 import sobel, laplacian, detect, projection
 
@@ -29,6 +29,23 @@ def test_immutable_artifact(tmp_path):
     write_locked(path,b'first\n')
     with pytest.raises(ValueError,match='Frozen'):write_locked(path,b'second\n')
     assert path.read_bytes()==b'first\n'
+
+    # Moving the dataset changes only runtime paths; frozen CSV bytes stay intact.
+    frozen=pd.DataFrame(dict(relative_path=['train/A/a.jpg'],path=['/old/data/train/A/a.jpg'],
+                             sha256=['image_hash'],label=['A'],group_id=['group'],split=['development']))
+    original=frozen.to_csv(index=False).encode()
+    path.write_bytes(original)
+    identity=frozen.drop(columns='path')
+    moved=runtime_paths(identity,tmp_path/'moved_dataset')
+    assert moved.path.iloc[0]==str(tmp_path/'moved_dataset/train/A/a.jpg')
+    verify_locked_table(path,moved)
+    assert path.read_bytes()==original
+    for column in ['relative_path','sha256','label','group_id','split']:
+        with pytest.raises(AssertionError):
+            verify_locked_table(path,moved.assign(**{column:['changed']}))
+    fresh=tmp_path/'new.csv'
+    verify_locked_table(fresh,moved)
+    assert 'path' not in pd.read_csv(fresh).columns
 
 
 def test_group_folds_and_cached_neighbor_votes():
