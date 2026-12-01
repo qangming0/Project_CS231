@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/qangming0/Project_CS231",
+  "main_commit": "6c09bc1ff59a31d906f7f6d8c889d5c870a2b4d9",
+  "legacy_svm_commit": "8a64620f8d607efb9dfefa2f2fafd90f21a40629",
+  "canonical_line_endings": "LF",
+  "files": {
+    "raw_metadata.csv": "ebd04fb3d81b830abf52f2e8fa1e49f87db72cb6114c37fb85146496920c4e69",
+    "split_manifest.csv": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
+    "final_cv_folds.csv": "2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2",
+    "outer_folds.csv": "2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2",
+    "inner_folds_0.csv": "28309cffc2f28a89f9af1261f30db54024bf41b99929294d93f9ee280c451eb4",
+    "inner_folds_1.csv": "23ee1a095e573b92e068adad7b14f3ee86d27862ad9fde0077789c53b05467d8",
+    "inner_folds_2.csv": "84b8639b64d158fadcab608cee1adcd5d4bb4cd35f4aef5fc25a172acbc5ce70",
+    "inner_folds_3.csv": "6a60f3e98d679ed7169a9a0cf011090481ec46b16a7f9f169f9b0cc9b4d9b936",
+    "inner_folds_4.csv": "9db7712223126b233d9686b254eefc67a2074561085e013182a3391bf9b9b1bf",
+    "selection_before_test.json": "68c1ea6ac90d8541a0e3e6eff97e1f87041f7e06b4dfd830919eaf96e574a793",
+    "audit_summary.json": "7c3233495db55badcdc2b309f4d54093e68144f66f56cf200048de9dd536bbc3",
+    "experiment_protocol.json": "b7ae33125e93f6d571271ef6a57309ff3fa14f033a163671d1860dcbd1047a67",
+    "audit.csv": "1f942cdfd344599e0b32d30ac217e55cbcb04306822fc4765f2d0974467d5b04",
+    "audit_coverage.json": "246e67ea32f529624244ec6ee6216694ebedb5b02c47b356d3b097066275011a"
+  }
+}

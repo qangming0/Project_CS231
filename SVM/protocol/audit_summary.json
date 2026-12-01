@@ -1,0 +1,16 @@
+{
+  "raw_images": 4000,
+  "retained": 3970,
+  "exclusions": {
+    "confirmed_near_duplicate_with_test": 29,
+    "exact_duplicate": 1
+  },
+  "counts": {
+    "test": 2000,
+    "development": 1970
+  },
+  "unresolved": 4,
+  "new_unreviewed": 0,
+  "manifest_sha256": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
+  "source_sha256": "b15cbd6ab5fe93ed119598646caad456f75aab8f8aa3f0935ebb31f2b7e5ddfa"
+}
