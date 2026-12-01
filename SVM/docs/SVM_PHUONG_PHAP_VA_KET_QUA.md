@@ -101,22 +101,4 @@ metric tổng/từng lớp/confusion tính lại từ 2.000 dự đoán mỗi m�
 Nhật ký Kaggle trích test độc lập lần nữa từ ảnh, không cache: sai khác đặc trưng tối đa 0 và 0 dự đoán khác biệt.
 Kiểm tra lại tệp không thay thế việc huấn luyện độc lập toàn bộ VGG16/SVM.
 
-## 8. Giới hạn cần ghi trong báo cáo
 
-Lượt này dùng 5-fold selection CV; **nested CV chưa chạy**. Không coi điểm CV dùng chọn cấu hình là ước lượng độc lập sau lựa chọn.
-Muốn đối chiếu nested CV của Edge-KNN, bật RUN_NESTED_CV=True trên cùng outer5/inner3.
-Official test đã được xem trong lịch sử đồ án; audit v3 còn 4 cặp chưa kết luận.
-Không có model joblib trong gói vì SAVE_MODELS=False.
-
-## 9. Gợi ý trình tự slide
-
-1. Dữ liệu và pipeline: audit v3, 1970/2000, hình quy trình.
-2. Đặc trưng: chia màu sắc / biên-HOG / VGG16, ghi số chiều và cấu hình chính.
-3. Tinh chỉnh: scaler trong fold, C grid, tiêu chí Macro-F1, khóa lựa chọn trước test.
-4. So sánh 9 biểu diễn: dùng `figures/svm_features_cv.png`, ghi rõ selection CV ± std.
-5. Kết quả cuối: bảng VGG16/HOG trên test, hình `1_vgg16_confusion.png` hoặc F1 từng lớp.
-6. Phân tích lỗi và giới hạn: Ford/LandRover, ví dụ sai, nested CV chưa chạy.
-
-Có thể dùng `figures/svm_C_cv.png` làm slide phụ cho ảnh hưởng của C.
-
-Bản GitHub gọn giữ bảng tổng hợp 315 fold trong một CSV, không kèm 315 checkpoint riêng.
