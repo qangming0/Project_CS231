@@ -1,0 +1,7 @@
+{
+  "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "threads": 1,
+  "torch": "2.15.0+cu132",
+  "opencv": "5.0.0"
+}
