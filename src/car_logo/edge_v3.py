@@ -2,7 +2,6 @@
 from functools import lru_cache
 from pathlib import Path
 from hashlib import sha256
-from time import perf_counter
 import json
 import math
 
@@ -15,7 +14,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import confusion_matrix
 from threadpoolctl import threadpool_limits
 
-from .edge_audit import write_locked
+from .edge_v3_audit import write_locked
 
 SEED=42
 SIZE=128
@@ -159,19 +158,9 @@ def feature_matrix(frame,config,out,manifest_sha):
     folder=out/'feature_cache';folder.mkdir(exist_ok=True)
     path=folder/f'{key}.npy';hit=path.exists()
     if not hit:
-        rows=[];diagnostics=[]
-        for r in frame.itertuples():
-            edge=edge_image(r.path,config);rows.append(projection(edge))
-            mask=prepared(r.path,bool(config.get('alignment',False)))[1]
-            boundary=cv2.dilate((~mask).astype(np.uint8),np.ones((5,5),np.uint8)).astype(bool)&mask
-            total=float(edge.sum())
-            diagnostics.append(dict(relative_path=r.relative_path,nonzero_fraction=float((edge>0).mean()),
-                zero_vector=not edge.any(),padding_response_ratio=float(edge[~mask].sum())/total if total else 0.,
-                boundary_response_ratio=float(edge[boundary].sum())/total if total else 0.))
-        X=np.stack(rows)
+        X=np.stack([projection(edge_image(r.path,config)) for r in frame.itertuples()])
         with path.open('xb') as handle:np.save(handle,X)
         write_locked(folder/f'{key}.json',(canonical(identity)+'\n').encode())
-        pd.DataFrame(diagnostics).to_csv(folder/f'{key}_diagnostics.csv',index=False)
     X=np.load(path)
     norms=np.linalg.norm(X,axis=1)
     assert X.shape==(len(frame),256) and np.isfinite(X).all()

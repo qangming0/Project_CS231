@@ -1,24 +1,19 @@
 """Development profiling, matched supplements, frozen test and descriptive analyses."""
-from pathlib import Path
 from hashlib import sha256
 from time import perf_counter
 import json
-import platform
-import subprocess
-import importlib.metadata
 
 import cv2
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from PIL import Image,ImageOps
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import classification_report,confusion_matrix,ConfusionMatrixDisplay
 from threadpoolctl import threadpool_limits
 
-from .edge_audit import write_locked
-from .edge_v3 import (SIZE,SEED,ALIGNMENT,FEATURE_VERSION,BORDER,canonical,read_rgb,resize_real,pad_square,prepared,
-                     sobel,smooth,align_real,detect,projection,edge_image,feature_matrix,folds,evaluate_cv,scores)
+from .edge_v3_audit import write_locked
+from .edge_v3 import (SIZE,SEED,ALIGNMENT,FEATURE_VERSION,canonical,read_rgb,resize_real,
+                     edge_image,feature_matrix,folds,evaluate_cv,scores)
 
 
 def profile_images(frame):
@@ -100,6 +95,12 @@ def evaluate_test(dev,test,locked,out):
             model.fit(X,dev.label)
             start=perf_counter();pred=model.predict(Xt);seconds=perf_counter()-start
         name='main' if i==0 else 'improved'
+        previous=out/f'{name}_test_predictions.csv'
+        if previous.exists():
+            saved=pd.read_csv(previous)
+            assert saved.relative_path.tolist()==test.relative_path.tolist()
+            assert saved.label.tolist()==test.label.tolist()
+            assert np.array_equal(saved.predicted.to_numpy(),pred), f'Official predictions changed: {name}'
         predictions[name]=pred;models[name]=model
         results.append(dict(model=name,configuration=canonical(cfg),**scores(test.label,pred,labels),
             correct=int((pred==test.label).sum()),incorrect=int((pred!=test.label).sum()),prediction_s=seconds,
@@ -181,39 +182,6 @@ def cluster_bootstrap(test,predictions,out,repeats=2000):
     return result
 
 
-def benchmark(frame,cfg,model,out,name,repeats=3):
-    """No feature-cache reads. Time separate stages on identical images/threads."""
-    rows=[];matrices=[]
-    for repeat in range(-1,repeats):
-        decoded=[];start=perf_counter()
-        for r in frame.itertuples():
-            with Image.open(r.path) as image:decoded.append(np.asarray(ImageOps.exif_transpose(image).convert('RGB')))
-        decode_s=perf_counter()-start
-        ready=[];start=perf_counter()
-        for image in decoded:
-            real=resize_real(image)
-            if cfg['alignment']:real,valid,info=align_real(real)
-            else:valid=np.ones(real.shape[:2],np.uint8)
-            square,mask,region=pad_square(real);mask[region]=valid.astype(bool)
-            ready.append((square,mask,region))
-        preprocess_s=perf_counter()-start
-        del decoded
-        vectors=[];start=perf_counter()
-        for square,mask,region in ready:
-            image=square[region] if cfg['padding']=='P2' else square
-            channels=[cv2.cvtColor(image,cv2.COLOR_RGB2GRAY)] if cfg['color_mode']=='gray' else [image[:,:,c] for c in range(3)]
-            edge=np.maximum.reduce([detect(c,cfg['detector'],cfg['params']) for c in channels])
-            if cfg['padding']=='P2':
-                full=np.zeros((128,128),np.float32);full[region]=edge;edge=full
-            if cfg['padding']!='P0':edge=edge*mask
-            vectors.append(projection(edge))
-        X=np.stack(vectors);feature_s=perf_counter()-start
-        with threadpool_limits(limits=1):start=perf_counter();pred=model.predict(X);prediction_s=perf_counter()-start
-        if repeat>=0:rows.append(dict(repeat=repeat,images=len(frame),threads=1,decode_s=decode_s,preprocess_s=preprocess_s,feature_s=feature_s,prediction_s=prediction_s))
-    result=pd.DataFrame(rows);result.to_csv(out/f'{name}_timing_repeats.csv',index=False)
-    return result.median(numeric_only=True).to_dict(),X,pred
-
-
 def error_gallery(test,pred,cfg,out):
     indices=np.flatnonzero(pred!=test.label.to_numpy());rng=np.random.default_rng(SEED)
     sample=np.sort(rng.choice(indices,size=min(120,len(indices)),replace=False))
@@ -233,7 +201,7 @@ def error_gallery(test,pred,cfg,out):
 def nearest_neighbor_analysis(dev,test,pred,cfg,model,X_test,out,n=6):
     errors=np.flatnonzero(pred!=test.label.to_numpy())
     sample=test.iloc[errors].reset_index().drop_duplicates('label').head(n)['index']
-    rows=[];labels=sorted(dev.label.unique())
+    rows=[]
     for i in sample:
         r=test.iloc[i]
         with threadpool_limits(limits=1):dist,inds=model.kneighbors(X_test[i:i+1],n_neighbors=cfg['k'])
@@ -258,29 +226,3 @@ def nearest_neighbor_analysis(dev,test,pred,cfg,model,X_test,out,n=6):
         rows.append(dict(relative_path=r.relative_path,true_label=r.label,predicted=pred[i],nearest_label=neighbors.iloc[0].label,nearest_distance=float(ds[0]),winning_label=winning))
     result=pd.DataFrame(rows);result.to_csv(out/'knn_cases.csv',index=False)
     return result
-
-
-def provenance(project,out,run_name):
-    packages=['numpy','pandas','Pillow','scikit-learn','scipy','threadpoolctl','nbclient','nbformat','ipykernel']
-    data=dict(python=platform.python_version(),opencv=cv2.__version__,packages={p:importlib.metadata.version(p) for p in packages},
-        seed=SEED,threads=1,feature_version=FEATURE_VERSION,dataset='VLR-40 v3, DOI 10.17632/dr233ns3g6.3',
-        git_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=project,text=True).strip(),
-        git_status=subprocess.check_output(['git','status','--short'],cwd=project,text=True),
-        source={str(p.relative_to(project)):sha256(p.read_bytes()).hexdigest() for p in sorted((project/'src/car_logo').glob('*.py'))},
-        artifact_hashes={p.name:sha256(p.read_bytes()).hexdigest() for p in sorted(out.iterdir()) if p.is_file() and p.suffix in ('.csv','.json') and not p.name.startswith('provenance_')})
-    from datetime import datetime, timezone
-    data['run_id']=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
-    data['run_name']=run_name
-    data['platform']=platform.platform()
-    data['cpu']=platform.processor()
-    data['review_input_hashes']={p.name:sha256(p.read_bytes()).hexdigest()
-        for p in sorted((project/'configs').glob('*v3.csv'))}
-    payload=(json.dumps(data,indent=2)+'\n').encode()
-    # Preserve each invocation; the stable filename is only a latest-run pointer.
-    latest=out/f'provenance_{run_name}.json'
-    if latest.exists():
-        old=latest.read_bytes()
-        write_locked(out/'provenance_history'/f'{sha256(old).hexdigest()}.json',old)
-    write_locked(out/'provenance_history'/f'{run_name}_{data["run_id"]}.json',payload)
-    latest.write_bytes(payload)
-    return data

@@ -2,16 +2,26 @@
 from pathlib import Path
 from hashlib import sha256
 from itertools import combinations
-from io import BytesIO
 import json
 
 import cv2
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageOps, ImageEnhance
+from PIL import Image, ImageOps
 
 from .audit import compute_dhash
-from .edge_audit import write_locked
+
+
+def write_locked(path, payload):
+    """Never silently change an existing manifest or its audit inputs."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        if path.read_bytes() != payload:
+            raise ValueError(f'Frozen file differs: {path}. Use a new version directory.')
+    else:
+        with path.open('xb') as handle:
+            handle.write(payload)
 
 
 def phash(image):
@@ -75,30 +85,6 @@ def screen_pairs(raw, dhash_limit=5, phash_limit=6):
                         phash_distance=(int(a.phash,16)^int(b.phash,16)).bit_count(),
                         same_label=a.label==b.label,split_pair='-'.join(sorted([a.source_split,b.source_split])))
     return pd.DataFrame(pairs.values()).sort_values(['relative_a','relative_b']).reset_index(drop=True)
-
-
-def audit_probe(raw, out):
-    """Audit recall probes from train only. These are never training samples."""
-    results=[]
-    sample=raw[raw.source_split.eq('train')].groupby('label',sort=True).head(1)
-    for r in sample.itertuples():
-        with Image.open(r.path) as opened:
-            image=ImageOps.exif_transpose(opened).convert('RGB')
-            w,h=image.size
-            buffer=BytesIO(); image.save(buffer,format='JPEG',quality=45); buffer.seek(0)
-            with Image.open(buffer) as compressed:
-                variants={'resize':image.resize((max(8,w//2),max(8,h//2))),
-                    'jpeg_q45':compressed.convert('RGB'),
-                    'crop_3percent':image.crop((round(w*.03),round(h*.03),round(w*.97),round(h*.97))),
-                    'brightness_0.7':ImageEnhance.Brightness(image).enhance(.7),
-                    'rotate_3deg':image.rotate(3,resample=Image.Resampling.BILINEAR)}
-            for name,variant in variants.items():
-                dd=(int(r.dhash,16)^compute_dhash(variant)).bit_count()
-                pp=(int(r.phash,16)^phash(variant)).bit_count()
-                results.append(dict(relative_path=r.relative_path,transform=name,dhash_distance=dd,phash_distance=pp,found=dd<=5 or pp<=6))
-    result=pd.DataFrame(results)
-    write_locked(out/'audit_transform_probes.csv',result.to_csv(index=False).encode())
-    return result
 
 
 def make_audit(raw, candidates, project, out):
@@ -176,8 +162,6 @@ def make_manifest(raw, decisions, project, out):
         else 'keep_unverified_report_limitation' if r.relation=='uncertain' else 'keep' for r in decisions.itertuples()])
     for name,frame in [('raw_metadata.csv',raw),('audit.csv',decisions),('split_manifest.csv',manifest),('manifest_changes_v2.csv',changes)]:
         write_locked(out/name,frame.to_csv(index=False).encode())
-    for name in ['split_manifest.csv','split_manifest.meta.json','audit.csv']:
-        write_locked(out/'previous'/('v2_'+name),(project/'edge_knn_results/cs231_v2'/name).read_bytes())
     report=dict(raw_images=len(raw),retained=len(manifest),exclusions=pd.Series(reasons).value_counts().to_dict(),
                 counts=manifest.split.value_counts().to_dict(),unresolved=int(decisions.relation.eq('uncertain').sum()),
                 new_unreviewed=int(decisions.reviewer.eq('screening_only').sum()),

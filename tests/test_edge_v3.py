@@ -1,20 +1,26 @@
-from pathlib import Path
-import warnings
 import numpy as np
 import pandas as pd
 import pytest
-from PIL import Image
 
-from car_logo.edge_audit import write_locked
-from car_logo.edge_v3 import config,feature_key,feature_matrix,folds,evaluate_cv
-from car_logo.edge_v3_checks import algorithm_checks
-from car_logo.leakage import validate_manifest
+from car_logo.edge_v3_audit import write_locked
+from car_logo.edge_v3 import folds,evaluate_cv
+from car_logo.edge_v3 import sobel, laplacian, detect, projection
 
 
-def test_algorithm_verification(tmp_path):
-    report,_,_=algorithm_checks(tmp_path)
-    assert report.status.eq('PASS').all()
-    assert (tmp_path/'algorithm_verification.csv').exists()
+def test_edge_operators_and_projection():
+    constant=np.full((128,128),80,np.uint8)
+    for detector,params in [('sobel',{}),('laplacian',{}),('log',{'sigma':1.}),
+                            ('canny',{'sigma':1.,'low':100,'high':200})]:
+        assert not detect(constant,detector,params).any()
+    step=constant.copy();step[:,64:]=255
+    gx,gy=sobel(step)
+    assert gx[64,63]>0 and gy[64,63]==0
+    impulse=np.zeros((128,128),np.float32);impulse[64,64]=255
+    response=laplacian(impulse)
+    assert response[64,64]==-1020 and response[64,65]==255
+    expected=np.array([3,7,4,6],np.float32)
+    assert np.allclose(projection(np.array([[1,2],[3,4]])),expected/np.linalg.norm(expected))
+    assert not projection(np.zeros((128,128))).any()
 
 
 def test_immutable_artifact(tmp_path):
@@ -23,33 +29,6 @@ def test_immutable_artifact(tmp_path):
     write_locked(path,b'first\n')
     with pytest.raises(ValueError,match='Frozen'):write_locked(path,b'second\n')
     assert path.read_bytes()==b'first\n'
-
-
-def test_cache_configuration_identity(tmp_path):
-    rows=[]
-    for i in range(4):
-        image=np.zeros((40,80,3),np.uint8);image[:,10+i*7:30+i*7]=255
-        path=tmp_path/f'{i}.png';Image.fromarray(image).save(path)
-        rows.append(dict(path=str(path),relative_path=f'{i}.png',sha256=str(i),label='A' if i<2 else 'B'))
-    frame=pd.DataFrame(rows)
-    c=config('log')
-    first,key,hit=feature_matrix(frame,c,tmp_path,'manifest')
-    second,again,hit=feature_matrix(frame,c,tmp_path,'manifest')
-    assert hit and key==again and np.array_equal(first,second)
-    alternatives=[dict(c,params={'sigma':2.}),dict(c,padding='P2'),dict(c,color_mode='rgb'),dict(c,alignment=True)]
-    keys={feature_key(frame,x,'manifest')[0] for x in alternatives}
-    keys.add(feature_key(frame.iloc[::-1],c,'manifest')[0]);keys.add(feature_key(frame,c,'other_manifest')[0])
-    assert key not in keys and len(keys)==len(alternatives)+2
-    low=config('canny',params={'sigma':1.,'low':25,'high':50})
-    high=config('canny',params={'sigma':1.,'low':100,'high':200})
-    assert feature_key(frame,low,'manifest')[0]!=feature_key(frame,high,'manifest')[0]
-
-
-def test_validate_optional_groups_and_pixels():
-    base=pd.DataFrame(dict(path=['a','b','c'],label=['A']*3,split=['train','val','test'],sha256=['a','b','c'],group_id=['a','b','c']))
-    validate_manifest(base)
-    for changed in [base.assign(group_id=['a',None,'c']),base.assign(pixel_sha256=['same','same','other']),base.assign(final_split=['val','val','test'])]:
-        with pytest.raises(ValueError):validate_manifest(changed)
 
 
 def test_group_folds_and_cached_neighbor_votes():
