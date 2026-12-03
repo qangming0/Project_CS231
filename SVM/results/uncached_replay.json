@@ -1,0 +1,20 @@
+[
+  {
+    "model": "log_svm",
+    "feature_allclose": true,
+    "changed_predictions": 0,
+    "max_absolute_difference": 0.0
+  },
+  {
+    "model": "hog_svm",
+    "feature_allclose": true,
+    "changed_predictions": 0,
+    "max_absolute_difference": 0.0
+  },
+  {
+    "model": "hsv_svm",
+    "feature_allclose": true,
+    "changed_predictions": 0,
+    "max_absolute_difference": 0.0
+  }
+]

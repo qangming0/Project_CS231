@@ -1,0 +1,12 @@
+{
+  "images": 4000,
+  "sha256_checked": true,
+  "pixel_sha256_checked": true,
+  "missing": 0,
+  "mismatches": 0,
+  "development": 1970,
+  "official_test": 2000,
+  "classes": 40,
+  "excluded": 30,
+  "unresolved_audit_pairs": 4
+}

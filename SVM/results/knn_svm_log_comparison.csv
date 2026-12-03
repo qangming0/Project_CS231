@@ -1,0 +1,3 @@
+model,accuracy,macro_f1,correct,parameters
+LoG-KNN gray (existing reference),0.417,0.425241376121069,834,"k=9, weights=distance"
+LoG-SVM gray,0.4955,0.4973145733585344,991,"linear, C=10"

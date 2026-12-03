@@ -1,0 +1,16 @@
+SVM on LoG/HOG/HSV - Edge-KNN protocol reference
+
+1970 audited development; same group-disjoint folds; 2000 official test.
+LoG: gray, sigma=1, P2, 256-D. HOG: 8100-D. HSV: 8x8x8 histogram, 512-D. Global L2.
+LoG matches the grayscale Edge-KNN feature; HOG and HSV are additional SVM studies. No StandardScaler or PCA.
+Select hyperparameters per pair using CV Macro-F1; refit on development.
+CV values are selection scores, not independent post-selection estimates.
+Official test was observed historically. Four unresolved audit pairs remain.
+This is a new experiment: do not reuse old StandardScaler SVM scores.
+Timing columns describe this run, not a controlled repeated benchmark.
+QUICK_TEST_ONLY=False
+
+model,params,accuracy,macro_f1,correct
+hog_svm,"{""C"":10}",0.8575,0.8600226067825816,1715
+hsv_svm,"{""C"":100}",0.14,0.13405674980924698,280
+log_svm,"{""C"":10}",0.4955,0.4973145733585344,991

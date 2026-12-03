@@ -1,104 +1,62 @@
-# SVM — phương pháp và kết quả audit v3
+# SVM: phương pháp và kết quả LoG/HOG/HSV
 
-## 1. Bài toán và dữ liệu
+## 1. Dữ liệu và quy trình
 
-Phân loại ảnh logo thuộc 40 hãng xe trong VLR-40. Chỉ sử dụng development để chọn biểu diễn và tham số.
-4.000 ảnh nguồn được xác minh SHA-256/hash pixel; áp dụng đúng manifest audit v3 của nhóm:
-**1.970 development, 2.000 official test, 30 ảnh bị loại khỏi development**.
-5 fold validation lần lượt có 394, 392, 394, 396, 394 ảnh. Fold được phân tầng theo nhãn và tách theo group;
-không có group chung giữa train và validation. Không tự chia lại 1.600/400.
+VLR-40 v3 gồm 4.000 ảnh thuộc 40 hãng. Audit loại 30 ảnh development trùng/gần trùng đã xác minh;
+còn 1.970 development và giữ 2.000 official test (50 ảnh/hãng).
+Sử dụng nguyên manifest, group ID và final folds: validation lần lượt 394, 392, 394, 396, 394 ảnh.
+Không có group chung giữa train và validation. Xác minh SHA file và hash pixel RGB sau EXIF transpose.
 
-## 2. Tiền xử lý và biểu diễn
+## 2. Ba đặc trưng
 
-Đọc RGB bằng Pillow, áp dụng EXIF transpose. Resize giữ tỉ lệ, padding replicate về 128×128;
-VGG16 dùng 224×224 và preprocess_input tương ứng. Tiền xử lý ảnh không học thống kê từ tập test.
+| Đặc trưng | Tiền xử lý và cách trích | Chiều |
+|---|---|---:|
+| LoG Projection | Resize giữ tỉ lệ cạnh dài 128, chuyển xám; Gaussian sigma=1, kernel7, border replicate; trị tuyệt đối Laplacian 4 láng giềng; P2 lọc vùng thật rồi đệm edge map bằng 0; nối tổng 128 hàng và 128 cột | 256 |
+| HOG | RGB resize giữ tỉ lệ, pad replicate 128×128, chuyển xám; 9 hướng, cell8×8, block2×2, L2-Hys; 15×15×36 | 8100 |
+| HSV Histogram | RGB resize/pad replicate 128×128; chuyển HSV; histogram chung 3D 8×8×8, H=[0,180), S/V=[0,256) | 512 |
 
-| Biểu diễn | Số chiều | Cách trích |
-|---|---:|---|
-| HSV | 512 | Histogram 8×8×8, chuẩn hóa L2 |
-| Color moments | 9 | Mean, std, skewness trên ba kênh HSV |
-| Dominant colors | 12 | K-means 3 màu BGR và tỉ lệ, seed 42 |
-| Sobel | 256 | Độ lớn gradient, tổng theo hàng/cột, L2 |
-| Prewitt | 256 | Gradient Prewitt, tổng theo hàng/cột, L2 |
-| Canny | 256 | Gaussian sigma=1, kernel7; ngưỡng 100/200, aperture3, L2gradient=True; tổng hàng/cột, L2 |
-| HOG | 8100 | 9 hướng, cell 8×8, block 2×2, L2-Hys |
-| HOG+HSV | 8612 | Nối vector HOG và HSV |
-| VGG16 | 512 | ImageNet, bỏ classification head, global average pooling, frozen, float32 |
+Mọi descriptor được chuẩn hóa **L2 toàn vector của từng ảnh**; vector 0 giữ nguyên.
+HOG vẫn có L2-Hys theo block trước bước L2 toàn vector. Không StandardScaler, VGG16, PCA giảm chiều
+hoặc căn chỉnh RGB/PCA trong phần SVM. HSV được đánh giá độc lập, không ghép HOG.
+L2 tính riêng từng ảnh, không học thống kê từ validation/test. Cache kiểm tra hash ảnh, source, thư viện và mảng.
 
-VGG16 là bộ trích đặc trưng cố định; không fine-tune trong thực nghiệm này.
-VGG16 đọc theo batch32, không nạp toàn bộ ảnh đã resize vào RAM cùng lúc.
-Các cấu hình đặc trưng cố định; phần được chọn qua CV là **biểu diễn và C**, chưa có khảo sát PCA hoặc chọn từng chiều.
+## 3. SVM và lựa chọn C
 
-## 3. SVM và chọn tham số
+`SVC(kernel="linear")`, C ∈ {0.0001,0.001,0.01,0.1,1,10,100}.
+Chọn C riêng từng feature bằng Macro-F1 trung bình 5 fold; hòa điểm ưu tiên C nhỏ hơn.
+Tổng 105 fit. Giữ cả ba biểu diễn đã xác định trước trong bảng test; khóa C vào
+`results/selection_before_test.json`, refit trên đủ development, rồi đánh giá test.
 
-Pipeline: `StandardScaler → SVC(kernel="linear", C)` sau khi trích vector cho mỗi ảnh.
-Scaler nằm trong pipeline, fit chỉ trên train của từng fold rồi dùng để biến đổi validation.
-Các giá trị C: **0.0001, 0.001, 0.01, 0.1, 1, 10, 100**.
-Tổng cộng 9×7×5 = 315 lượt fit trên cùng fold chung.
-
-Chọn cấu hình theo Macro-F1 trung bình của 5 fold, đồng hạng ưu tiên C nhỏ hơn rồi thứ tự biểu diễn cố định.
-Chọn tối đa hai biểu diễn khác nhau trước test, ghi `selection_before_test.json` và gắn hash lựa chọn vào mọi dự đoán.
-Fit lại hai cấu hình trên đủ 1.970 development rồi đánh giá 2.000 test.
-Đã khảo sát linear kernel; chưa khảo sát RBF. Không kết luận linear là kernel tối ưu trên mọi lựa chọn có thể.
-
-## 4. Khảo sát đặc trưng trên development
-
-Mỗi hàng là C tốt nhất của biểu diễn theo selection CV. Cột std là độ lệch chuẩn mẫu giữa 5 fold,
-đơn vị điểm phần trăm, không phải khoảng tin cậy 95%.
-
-| Biểu diễn | C tốt nhất | Macro-F1 CV | Std |
-|---|---:|---:|---:|
-| vgg16 | 0.01 | 94.7736% | 1.7006 |
-| hog | 0.001 | 85.2129% | 1.4598 |
-| hog_hsv | 0.001 | 85.0296% | 2.0026 |
-| sobel | 0.01 | 46.2948% | 3.4034 |
-| prewitt | 0.01 | 46.0543% | 2.7479 |
-| canny | 0.01 | 41.3317% | 1.5037 |
-| dominant | 1 | 12.6958% | 1.5534 |
-| hsv | 0.01 | 11.6019% | 2.2201 |
-| moments | 100 | 9.7431% | 0.7857 |
-
-VGG16 có Macro-F1 CV cao nhất trong các biểu diễn đã khảo sát.
-HOG mạnh nhất trong nhóm thủ công; ghép HSV với HOG không cải thiện điểm trung bình trong lượt chạy này.
-Màu sắc đơn thuần cho kết quả thấp hơn các biểu diễn HOG/VGG16. Đây là nhận xét từ thực nghiệm hiện tại,
-không phải chứng minh nguyên nhân hoặc quy luật cho mọi tập dữ liệu.
-
-## 5. Kết quả test của hai cấu hình đã chốt
-
-| Mô hình | C | Accuracy | Macro-Precision | Macro-Recall | Macro-F1 | Sai / 2000 |
-|---|---:|---:|---:|---:|---:|---:|
-| VGG16 + SVM | 0.01 | 95.3500% | 95.4222% | 95.3500% | 95.3454% | 93 |
-| HOG + SVM | 0.001 | 85.9000% | 87.2155% | 85.9000% | 86.1868% | 282 |
-
-Mỗi lớp test có 50 ảnh. Macro-Recall bằng Accuracy ở đây do test cân bằng theo lớp.
-Nguồn số liệu: `svm_test_summary.csv`, `test_predictions_*.csv`, `per_class_*.csv` trong thư mục `results/`.
-
-## 6. Phân tích lỗi
-
-VGG16 + SVM: LandRover có F1 thấp nhất (84.5361%), tiếp theo Ford (85.1485%) và Volvo (86.5979%).
-Các hướng nhầm nhiều nhất: Ford → LandRover 5 ảnh; LandRover → Ford 4; Suzuki → Renault 3; Nissan → Volvo 3.
-HOG + SVM: Bentley → AstonMartin 8; Saab → Jaguar 7.
-Hình triplet dùng khoảng cách trong không gian đặc trưng đã scale để tìm ảnh train đối chiếu;
-ảnh gần nhất không phải bằng chứng giải thích nhân quả cho quyết định SVM.
-
-## 7. Hiệu năng và kiểm chứng
-
-Benchmark trên 200 ảnh test cố định (5 ảnh đầu mỗi lớp theo manifest), warmup1, đo3 lần, lấy median,
-giới hạn một BLAS thread, không tính thời gian đọc cache đặc trưng.
-
-| Mô hình | Decode | Tiền xử lý | Đặc trưng | SVM predict | Tổng median / 200 ảnh |
+| Đặc trưng | C | Macro-F1 selection CV ± SD | Accuracy test | Macro-F1 test | Đúng/test |
 |---|---:|---:|---:|---:|---:|
-| VGG16 + SVM | 0.3764 s | 0.1585 s | 1.2925 s | 0.0791 s | 1.9084 s |
-| HOG + SVM | 0.3702 s | 0.1148 s | 1.1288 s | 1.9380 s | 3.5473 s |
+| HOG | 10 | 0.8490 ± 0.0140 | 85.75% | 0.8600 | 1,715/2,000 |
+| LoG Projection | 10 | 0.4875 ± 0.0309 | 49.55% | 0.4973 | 991/2,000 |
+| HSV Histogram | 100 | 0.1117 ± 0.0150 | 14.00% | 0.1341 | 280/2,000 |
 
-Median của từng thành phần được tính riêng, nên không nhất thiết cộng đúng bằng median tổng.
-VGG16 có GPU hỗ trợ; SVM chạy CPU. Chỉ so tốc độ với KNN/CNN khi cùng phần cứng và batch policy.
-Môi trường trong `results/RUN_INFO.json` lưu loại thiết bị CPU/GPU nhưng không ghi chính xác model GPU, nên chưa đủ để khẳng định
-benchmark giữa các phiên Kaggle khác nhau có phần cứng đồng nhất. Không gọi đây là đo cold disk.
+SD là độ lệch chuẩn giữa 5 fold, không phải CI95%. Điểm selection CV không phải ước lượng
+độc lập sau khi chọn tham số. Nested CV tùy chọn được hỗ trợ nhưng chưa chạy trong kết quả này.
 
-Kiểm tra bản đầy đủ trước khi rút gọn: 373 tệp kết quả khớp hash; mã nguồn và protocol khớp bản đã giao; đủ 315 dòng CV;
-metric tổng/từng lớp/confusion tính lại từ 2.000 dự đoán mỗi mô hình đều khớp.
-Nhật ký Kaggle trích test độc lập lần nữa từ ảnh, không cache: sai khác đặc trưng tối đa 0 và 0 dự đoán khác biệt.
-Kiểm tra lại tệp không thay thế việc huấn luyện độc lập toàn bộ VGG16/SVM.
+## 4. Đối chiếu có kiểm soát với KNN
 
+LoG-SVM giữ biểu diễn của LoG-KNN xám: sigma=1, P2, 256-D, L2 và cùng manifest/folds.
+KNN dùng k=9/distance, SVM dùng C=10; tham số được chọn riêng trên development.
+KNN đúng 834 ảnh, SVM đúng 991 ảnh, tăng 157/2.000 = 7,85 điểm phần trăm Accuracy.
+Macro-F1 tăng từ 0.4252413761 lên 0.4973145734.
+Nguồn KNN: `results/knn_reference_test_summary.csv`, sao nguyên bytes từ kết quả đã có tại commit `663b1ec05c21357e1b46b3492de2b5b50c5c40fa`.
 
+HOG-SVM và HSV-SVM dùng biểu diễn khác LoG-KNN, vì vậy chênh lệch giữa chúng phản ánh cả
+biểu diễn và classifier. Trong các cấu hình đã thử, HOG tốt nhất, HSV độc lập cho điểm thấp.
+
+## 5. Kiểm chứng và file dùng báo cáo
+
+- Run `dc523f77d7763c25284b42afb447557867d828c8e6c58355b20b8ea2d87ac5d2` hoàn tất FULL, 105 kết quả fold và đủ 2.000 dự đoán mỗi mô hình.
+- Metrics và confusion matrices được tính lại từ các CSV dự đoán, khớp bảng tổng hợp.
+- Replay test không cache: sai khác vector tối đa 0, 0 dự đoán thay đổi ở cả ba mô hình.
+- `results/figures/svm_features_cv.png`, `results/figures/svm_test.png`: biểu đồ chính.
+- `results/figures/*_confusion.png`, `*_errors.png`: confusion và tối đa 12 lỗi đầu theo manifest.
+- `results/environment.json` lưu phiên bản môi trường thật; `run_identity.json` ghi hash code và protocol.
+- `results/artifact_hashes.json` xác minh các file kết quả trong gói rút gọn;
+  `MANIFEST.sha256` xác minh toàn bộ gói.
+
+Giới hạn: test từng được xem, 4 cặp audit chưa xác minh, kernel/lưới C hữu hạn.
+C của HSV nằm ở biên 100. Không suy ra màu sắc luôn vô ích hoặc SVM luôn hơn KNN trên mọi biểu diễn.

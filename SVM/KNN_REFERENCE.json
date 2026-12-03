@@ -1,0 +1,16 @@
+{
+  "notebook_filename": "CS231_Edge_KNN_Baseline.ipynb",
+  "notebook_sha256": "8b14f32f039f3409e57fb9a0ddaba823733236da3ddc786d0b41f0d226026823",
+  "manifest_sha256": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
+  "selection_before_test_sha256": "68c1ea6ac90d8541a0e3e6eff97e1f87041f7e06b4dfd830919eaf96e574a793",
+  "reference_feature": {
+    "detector": "log",
+    "padding": "P2",
+    "sigma": 1.0,
+    "color_mode": "gray",
+    "alignment": false,
+    "projection_dimension": 256,
+    "normalization": "L2"
+  },
+  "scope": "LoG-SVM matches the gray LoG-KNN feature. HOG and HSV are additional SVM studies; the referenced KNN notebook does not run HOG or HSV."
+}

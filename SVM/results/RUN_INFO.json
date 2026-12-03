@@ -1,185 +1,37 @@
 {
-  "run_id": "5b90a84309cac0cab9f8c342f11469287b4ea05d9c680d603944781a8f2872fd",
-  "status": "completed",
-  "config_and_source_identity": {
-    "config": {
-      "batch_size": 32,
-      "n_jobs": 2,
-      "quick": false,
-      "nested_cv": false,
-      "check_pixel_hashes": true,
-      "save_models": false,
-      "benchmark_repeats": 3
-    },
-    "features": [
-      "hsv",
-      "moments",
-      "dominant",
-      "sobel",
-      "prewitt",
-      "canny",
-      "hog",
-      "hog_hsv",
-      "vgg16"
-    ],
-    "C": [
-      0.0001,
-      0.001,
-      0.01,
-      0.1,
-      1,
-      10,
-      100
-    ],
-    "protocol": {
-      "repository": "https://github.com/qangming0/Project_CS231",
-      "main_commit": "6c09bc1ff59a31d906f7f6d8c889d5c870a2b4d9",
-      "legacy_svm_commit": "8a64620f8d607efb9dfefa2f2fafd90f21a40629",
-      "canonical_line_endings": "LF",
-      "files": {
-        "raw_metadata.csv": "ebd04fb3d81b830abf52f2e8fa1e49f87db72cb6114c37fb85146496920c4e69",
-        "split_manifest.csv": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
-        "final_cv_folds.csv": "2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2",
-        "outer_folds.csv": "2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2",
-        "inner_folds_0.csv": "28309cffc2f28a89f9af1261f30db54024bf41b99929294d93f9ee280c451eb4",
-        "inner_folds_1.csv": "23ee1a095e573b92e068adad7b14f3ee86d27862ad9fde0077789c53b05467d8",
-        "inner_folds_2.csv": "84b8639b64d158fadcab608cee1adcd5d4bb4cd35f4aef5fc25a172acbc5ce70",
-        "inner_folds_3.csv": "6a60f3e98d679ed7169a9a0cf011090481ec46b16a7f9f169f9b0cc9b4d9b936",
-        "inner_folds_4.csv": "9db7712223126b233d9686b254eefc67a2074561085e013182a3391bf9b9b1bf",
-        "selection_before_test.json": "68c1ea6ac90d8541a0e3e6eff97e1f87041f7e06b4dfd830919eaf96e574a793",
-        "audit_summary.json": "7c3233495db55badcdc2b309f4d54093e68144f66f56cf200048de9dd536bbc3",
-        "experiment_protocol.json": "b7ae33125e93f6d571271ef6a57309ff3fa14f033a163671d1860dcbd1047a67",
-        "audit.csv": "1f942cdfd344599e0b32d30ac217e55cbcb04306822fc4765f2d0974467d5b04",
-        "audit_coverage.json": "246e67ea32f529624244ec6ee6216694ebedb5b02c47b356d3b097066275011a"
-      }
-    },
-    "code": {
-      "svm_run.py": "023d6c721440af8956d0763563cf2448ba866ccdb8aeb7d0a32d690491845bc2",
-      "svm_features.py": "8f25acd5bfea63eaff20b946414004caebb252036f13e3728a05d7100e338554",
-      "svm_protocol.py": "129b4248622df1f1360c09977d06081b82cec4174ec19630c160068ed7f37030"
-    },
-    "versions": {
-      "numpy": "2.1.3",
-      "pandas": "2.3.3",
-      "scipy": "1.16.3",
-      "scikit-learn": "1.6.1",
-      "scikit-image": "0.25.2",
-      "Pillow": "13.0.0",
-      "threadpoolctl": "3.7.0",
-      "tensorflow": "2.21.0",
-      "keras": "3.13.2",
-      "opencv": "4.14.0"
-    },
-    "python": "3.13.16"
-  },
-  "environment": {
-    "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
-    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
-    "cpu": "x86_64",
-    "libraries": {
-      "numpy": "2.1.3",
-      "pandas": "2.3.3",
-      "scipy": "1.16.3",
-      "scikit-learn": "1.6.1",
-      "scikit-image": "0.25.2",
-      "Pillow": "13.0.0",
-      "threadpoolctl": "3.7.0",
-      "tensorflow": "2.21.0",
-      "keras": "3.13.2",
-      "opencv": "4.14.0"
-    }
-  },
-  "data_verification": {
-    "images": 4000,
-    "sha256_checked": true,
-    "pixel_sha256_checked": true,
-    "missing": 0,
-    "mismatches": 0,
-    "development": 1970,
-    "official_test": 2000,
-    "classes": 40,
-    "excluded": 30,
-    "unresolved_audit_pairs": 4
-  },
-  "validation_report": {
-    "data_identity": true,
-    "locked_protocol": true,
-    "group_disjoint_folds": true,
-    "scaler_fit_inside_fold": true,
-    "selection_locked_before_test": true,
-    "uncached_replay": true,
-    "benchmark_predictions_match": true,
-    "full_experiment": true,
-    "nested_cv": false
-  },
-  "uncached_reproducibility": [
-    {
-      "model": "1_vgg16",
-      "images": 2000,
-      "cache_used_for_replay": false,
-      "feature_allclose": true,
-      "max_absolute_feature_difference": 0.0,
-      "prediction_mismatches": 0
-    },
-    {
-      "model": "2_hog",
-      "images": 2000,
-      "cache_used_for_replay": false,
-      "feature_allclose": true,
-      "max_absolute_feature_difference": 0.0,
-      "prediction_mismatches": 0
-    }
+  "run_id": "dc523f77d7763c25284b42afb447557867d828c8e6c58355b20b8ea2d87ac5d2",
+  "status": "complete",
+  "quick_test_only": false,
+  "upstream_base_commit": "663b1ec05c21357e1b46b3492de2b5b50c5c40fa",
+  "original_artifacts_verified": 159,
+  "source_artifact_hashes_sha256": "b39c46646ef83e2eaadb203edec5a1936974408ec86d71658b0db167d497fd75",
+  "cv_fits": 105,
+  "models": [
+    "log_svm",
+    "hog_svm",
+    "hsv_svm"
   ],
-  "vgg16": {
-    "tensorflow": "2.21.0",
-    "weights_sha256": "367e97357726fc9a76fcb2944e6cb9ef301eb42e4eb6cae2f6a7da7dedc6912d",
-    "compute_dtype": "float32",
-    "devices": [
-      "CPU",
-      "GPU",
-      "GPU"
-    ]
+  "predictions_per_model": 2000,
+  "original_kaggle_code": {
+    "svm_run.py": "e22709d4eb9915514a0c95bcaa84630a1f687d62a5b612bfbdedb81a105075b3",
+    "shared_features.py": "bf2b320bab0adc00c8cdf1a4e5423519d9a49df95789658c40ed9e57df0695b6",
+    "svm_protocol.py": "7ca300032ac9312ed3f141eefe29820f211bcb261e5a045a760d1023db39eac2"
   },
-  "nested_cv": {
-    "status": "not_run",
-    "reason": "Fast mode uses the same final selection folds as CNN. Selection CV is not an unbiased post-selection estimate.",
-    "how_to_enable": "Set RUN_NESTED_CV=True to use the shared outer5/inner3 folds."
+  "current_code": {
+    "svm_run.py": "7751132730b3b86b44c6f950b9edf88863184634b890af35cacc4172df4bec8e",
+    "shared_features.py": "9f3ce539c8ac4110a931b4ff54cee01822725d4a182a09c7195ed78e98bb8a41",
+    "svm_protocol.py": "d9052b78608d077bc30beb6c8996e83839dca40ee0b27f72dc4a8f60becd8aff"
   },
-  "benchmark_policy": {
-    "sample": "test.groupby(label, sort=True).head(5), preserving manifest order",
-    "images": 200,
-    "warmup": 1,
-    "repeats": 3,
-    "aggregation": "median per column",
-    "blas_threads": 1,
-    "batch_size": 32,
-    "feature_cache_timed": false,
-    "cold_disk_claim": false,
-    "exact_cpu_gpu_model_recorded": false
-  },
-  "packaging": {
-    "scope": "SVM code, executed notebook, canonical protocol, selected report artifacts",
-    "original_files_copied_byte_for_byte": [
-      "svm_best_per_feature.csv",
-      "svm_cv_summary.csv",
-      "svm_cv_per_fold.csv",
-      "svm_test_summary.csv",
-      "test_predictions_1_vgg16.csv",
-      "test_predictions_2_hog.csv",
-      "per_class_1_vgg16.csv",
-      "per_class_2_hog.csv",
-      "confusion_pairs_1_vgg16.csv",
-      "confusion_pairs_2_hog.csv",
-      "selection_before_test.json",
-      "figures/svm_features_cv.png",
-      "figures/svm_C_cv.png",
-      "figures/1_vgg16_confusion.png",
-      "figures/1_vgg16_f1_per_class.png",
-      "figures/1_vgg16_error_triplets.png"
-    ],
-    "benchmark_summary": "Combined median JSON exports from the same run; not a new measurement",
-    "checkpoint_files_and_duplicate_source_snapshots_included": false,
-    "unit_tests_passed_before_compaction": 11,
-    "prediction_metrics_recomputed_from_returned_predictions": true
-  }
+  "code_changes": "Shorter comments/docstrings and separate LoG/HOG/HSV functions; visible notebook. Current code was not used for the published full run. Feature outputs match the original on 30 images; runner/protocol AST unchanged excluding docstrings.",
+  "omitted_from_compact_package": [
+    "cache",
+    "105 individual CV checkpoints",
+    "dataset",
+    "model weights"
+  ],
+  "notebook_outputs": "Clean rerun notebook; published metrics are in results/.",
+  "reference_knn": "Existing repository result, not retrained by this package.",
+  "historical_test_observed": true,
+  "nested_cv": "not_run",
+  "unresolved_audit_pairs": 4
 }

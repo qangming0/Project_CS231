@@ -1,23 +1,34 @@
 {
-  "run_id": "5b90a84309cac0cab9f8c342f11469287b4ea05d9c680d603944781a8f2872fd",
+  "run_id": "dc523f77d7763c25284b42afb447557867d828c8e6c58355b20b8ea2d87ac5d2",
   "manifest_sha256": "348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd",
   "folds_sha256": "2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2",
-  "cv_results_sha256": "221e4554241e0a4ad6d47cda999374b0d261413968a9c72f89ce44f9f048ca73",
+  "cv_results_sha256": "3f967c00dcc5ade051b4470230ca9beac59654c675deecfd7c221910b9a0919b",
   "configurations": [
     {
-      "feature": "vgg16",
-      "C": 0.01,
-      "cv_macro_f1_mean": 0.9477361959061413
+      "feature": "hog",
+      "classifier": "svm",
+      "params": {
+        "C": 10
+      }
     },
     {
-      "feature": "hog",
-      "C": 0.001,
-      "cv_macro_f1_mean": 0.8521285463345128
+      "feature": "hsv",
+      "classifier": "svm",
+      "params": {
+        "C": 100
+      }
+    },
+    {
+      "feature": "log",
+      "classifier": "svm",
+      "params": {
+        "C": 10
+      }
     }
   ],
-  "refit": "all 1970 audited development images",
-  "kernel": "linear",
-  "selection": "mean validation Macro-F1, then smaller C, then predefined feature order",
+  "selection": "Tune separately within every predeclared feature/classifier pair using mean CV Macro-F1.",
+  "refit": "all 1970 development images",
+  "normalization": "shared per-sample global L2",
   "test_history": "Official test was previously observed in this project.",
   "quick_test_only": false
 }

@@ -1,4 +1,4 @@
-"""Locked audit-v3 manifest and fold validation. No dataset filtering is guessed here."""
+"""Kiểm tra dữ liệu và fold."""
 from pathlib import Path, PurePosixPath
 import hashlib
 import io
@@ -7,7 +7,7 @@ import json
 import pandas as pd
 from PIL import Image, ImageOps
 
-from svm_features import sha_file
+from shared_features import sha_file
 
 EXPECTED_MANIFEST_SHA256 = '348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd'
 EXPECTED_FOLDS_SHA256 = '2450677b95191e279cd2c8ceb6bcdcdf0f0847fd8aab25abe0c16b07d125cfa2'
