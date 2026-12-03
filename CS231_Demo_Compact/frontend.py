@@ -33,7 +33,8 @@ def selected_image():
     """Một lựa chọn ảnh dùng chung giữa các trang; upload không lưu vĩnh viễn."""
     origin = st.radio('Nguồn ảnh', ['Official test', 'Web 100', 'Tải ảnh lên'], horizontal=True, key='source')
     if origin == 'Tải ảnh lên':
-        upload = st.file_uploader('Ảnh JPEG / PNG', type=['jpg', 'jpeg', 'png'])
+        upload = st.file_uploader('Ảnh JPEG / PNG', type=['jpg', 'jpeg', 'png'],
+                                  help='Chọn ảnh đã cắt quanh một logo. Demo phân loại 40 hãng, chưa phát hiện vị trí logo hoặc từ chối hãng lạ.')
         if upload is None:
             st.info('Chọn một ảnh để tiếp tục.'); st.stop()
         return b['open_image'](upload.getvalue()), upload.name, None
@@ -116,9 +117,9 @@ def classify():
     st.title('So sánh dự đoán')
     controls, preview = st.columns([1.4, 1], gap='large')
     with controls:
-        image, name, truth = selected_image()
         selected = st.pills('Phương pháp', list(b['NAMES']), selection_mode='multi',
-            default=['edge_rgb', 'hog_svm', 'resnet'], format_func=b['NAMES'].get)
+            default=['edge_rgb', 'hog_svm', 'resnet'], format_func=b['NAMES'].get, key='selected_methods')
+        image, name, truth = selected_image()
     with preview:
         view = st.segmented_control('Quan sát ảnh', ['Ảnh gốc', 'LoG', 'HOG'], default='Ảnh gốc', label_visibility='collapsed')
         shown = image
@@ -131,6 +132,12 @@ def classify():
     if not selected:
         st.info('Chọn ít nhất một phương pháp để so sánh.')
         return
+    # Ảnh ít thông tin vẫn có thể được mô hình gán nhãn; nói rõ giới hạn này.
+    pixels = np.asarray(image.resize((64, 64)), dtype=float)
+    if pixels.std(axis=(0, 1)).max() < 2:
+        st.warning('Ảnh gần như đồng màu, không đủ nét logo để diễn giải dự đoán. Mô hình vẫn có thể gán một trong 40 nhãn.')
+    if min(image.size) < 16:
+        st.warning('Ảnh quá nhỏ để giữ đủ chi tiết logo. Hãy thử ảnh có độ phân giải cao hơn.')
     origin = st.session_state.source
     recorded = sample_predictions(origin) if truth is not None else None
     st.subheader('Kết quả phân loại')
@@ -140,18 +147,28 @@ def classify():
         st.session_state.current_predictions = {}
     live = {}
     for key in selected:
-        available, reason = b['model_status'](key)
-        if available:
-            with st.spinner(f"Đang tính {b['NAMES'][key]}…"):
-                if key not in st.session_state.current_predictions:
-                    st.session_state.current_predictions[key] = b['predict_live'](key, image)
-                result = st.session_state.current_predictions[key]
+        # Một model thiếu thư viện/checkpoint không làm mất kết quả model khác.
+        result = None
+        failure = None
+        try:
+            available, reason = b['model_status'](key)
+            if available:
+                with st.spinner(f"Đang tính {b['NAMES'][key]}…"):
+                    if key not in st.session_state.current_predictions:
+                        st.session_state.current_predictions[key] = b['predict_live'](key, image)
+                    result = st.session_state.current_predictions[key]
+        except (ImportError, OSError, ValueError, RuntimeError, KeyError) as error:
+            failure = f'{type(error).__name__}: {error}'
+            reason = f'Không chạy được model: {failure}'
+        if result is not None:
             live[key] = result
             label = result['predicted']
             provenance = f"Trực tiếp · {result['seconds'] * 1000:.1f} ms"
         elif recorded is not None and name in recorded.index and key in recorded and pd.notna(recorded.at[name,key]):
             label = str(recorded.at[name,key])
             provenance = 'Dự đoán đã lưu'
+            if failure:
+                provenance += f' · live không khả dụng ({failure})'
         else:
             label = 'Chưa có dự đoán'
             provenance = reason
@@ -173,8 +190,13 @@ def classify():
                         caption=f'{row.label} · d={row.distance:.4f} · w={row.weight:.2f}', width=140)
                 st.dataframe(neighbors, width='stretch')
             if key in ('simple','resnet'):
-                explanation = b['gradcam'](key,image)
-                st.image(explanation['overlay'],caption=f"Grad-CAM · {explanation['target']}",width=400)
+                if st.button('Tính Grad-CAM', key='gradcam_'+key):
+                    try:
+                        with st.spinner('Tính gradient cho Grad-CAM…'):
+                            explanation = b['gradcam'](key, image)
+                        st.image(explanation['overlay'], caption=f"Grad-CAM · {explanation['target']}", width=400)
+                    except (ImportError, OSError, ValueError, RuntimeError, KeyError) as error:
+                        st.warning(f'Không tạo được Grad-CAM: {error}')
     with st.expander('Xem đặc trưng của ảnh này'):
         render_features(image)
 
@@ -189,7 +211,7 @@ def render_features(image):
     cols = st.columns(4)
     for col, key in zip(cols, ['original', 'resized', 'padded', 'aligned']):
         col.image(views[key], caption={'original':'Ảnh gốc','resized':'Resize','padded':'Padding','aligned':'Căn chỉnh PCA'}[key], width=220)
-    st.caption('Resize cạnh dài 128 → padding replicate → căn chỉnh PCA nếu góc nhỏ và ổn định. Các cạnh bên dưới tính trên vùng ảnh thật, không lấy viền padding.')
+    st.caption('Resize cạnh dài 128 → căn chỉnh PCA nếu góc nhỏ và ổn định → padding replicate. Các cạnh bên dưới tính trên vùng ảnh thật, không lấy viền padding.')
     fig, axes = plt.subplots(1, 4, figsize=(12, 3))
     for ax, (key, value) in zip(axes, views['maps'].items()):
         ax.imshow(value, cmap='gray'); ax.set_title(key); ax.axis('off')

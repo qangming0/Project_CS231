@@ -1,0 +1,573 @@
+BÁO CÁO KIỂM TRA DEMO CS231 — ĐỢT BẮT ĐẦU 03/12/2026
+Tổng hợp lúc 2026-12-04T00:01:58+07:00
+Thư mục làm việc: /home/minhnq/School/CS231/Project/car-logo-cs231-vscode-github/Project_CS231-demo
+Nhánh local: demo-local; nhánh remote đích: demo/portable-car-logo-lab.
+Mã commit cuối được cung cấp trong tin nhắn bàn giao; báo cáo nằm trong cùng commit.
+
+1. KẾT QUẢ CHÍNH
+- 35/35 ca ảnh trên Chromium + Streamlit thật đạt kiểm tra vận hành; JavaScript page errors: 0.
+- Thứ tự: #01–05 ảnh official dataset; #06–30 ảnh web có sẵn manifest nguồn; #31–35 ảnh tải mới từ tìm kiếm web.
+- 175 dự đoán cổ điển chạy trực tiếp (5 model × 35 ảnh), 10 dự đoán CNN đã lưu trên 5 ảnh official.
+- 60 ô CNN trên 30 ảnh web báo thiếu checkpoint, không được tính là dự đoán sai hay dự đoán live.
+- 37 kiểm tra backend đạt: 17 cấu hình validation, 10 cấu hình không hợp lệ, 7 ca ảnh, 2 kiểm tra trạng thái CNN và 1 kiểm tra fingerprint model.
+- pytest tests/test_demo_compact.py: 7 passed. Các ca gồm tải dữ liệu lần đầu, không ghi đè source/dữ liệu, checksum sai, đường dẫn ZIP không hợp lệ, 4 trang UI, C mặc định theo feature, submit form, cô lập lỗi runtime và lỗi Grad-CAM.
+- Đối chiếu bản v1.1: các vector LoG/HOG/HSV và Edge xám/RGB trên ảnh mẫu khớp từng phần tử; 5 model live cho cùng nhãn/score; KNN K=3 và HOG-SVM C=.1 cho cùng dự đoán trên 394 ảnh validation.
+- PASS nghĩa là demo chạy đúng luồng và không crash, KHÔNG có nghĩa phân loại đúng.
+
+2. ĐÚNG/SAI TRÊN CÁC ẢNH THỬ
+EG=Edge xám; ER=Edge RGB+căn chỉnh; LS=LoG-SVM; HS=HOG-SVM; VS=HSV-SVM; SC=SimpleCNN; RN=ResNet18.
+Dataset (5 ảnh):
+  EG: 2/5 (40.0%)
+  ER: 2/5 (40.0%)
+  LS: 3/5 (60.0%)
+  HS: 4/5 (80.0%)
+  VS: 1/5 (20.0%)
+  SC: 4/5 (80.0%) [CNN: đã lưu]
+  RN: 5/5 (100.0%) [CNN: đã lưu]
+Web cũ (25 ảnh):
+  EG: 5/25 (20.0%)
+  ER: 5/25 (20.0%)
+  LS: 7/25 (28.0%)
+  HS: 11/25 (44.0%)
+  VS: 4/25 (16.0%)
+  SC: N/A; thiếu checkpoint 25 ảnh
+  RN: N/A; thiếu checkpoint 25 ảnh
+Web tải mới (5 ảnh):
+  EG: 1/5 (20.0%)
+  ER: 2/5 (40.0%)
+  LS: 2/5 (40.0%)
+  HS: 3/5 (60.0%)
+  VS: 0/5 (0.0%)
+  SC: N/A; thiếu checkpoint 5 ảnh
+  RN: N/A; thiếu checkpoint 5 ảnh
+Tất cả web (30 ảnh):
+  EG: 6/30 (20.0%)
+  ER: 7/30 (23.3%)
+  LS: 9/30 (30.0%)
+  HS: 14/30 (46.7%)
+  VS: 4/30 (13.3%)
+  SC: N/A; thiếu checkpoint 30 ảnh
+  RN: N/A; thiếu checkpoint 30 ảnh
+Mẫu nhỏ được chọn theo luồng sử dụng, không ngẫu nhiên: không thay thế điểm official test; không khẳng định độ chính xác tổng quát.
+25 ảnh web cũ thuộc 25 hãng; 5 ảnh mới gồm 4 Toyota và 1 BMW, đã xem contact sheet để kiểm tra nhãn. Nguồn web khác nhau vẫn có thể dùng lại ảnh báo chí, không bảo đảm độc lập nguồn chụp.
+Không chọn lại K, σ, C theo các ca web; không sửa số liệu official hoặc thêm quy tắc nhận diện riêng cho ảnh thử.
+
+3. 17 CẤU HÌNH KHẢO SÁT THAM SỐ
+Cùng fold 0: 1.576 train / 394 validation. Các thay đổi độc lập từ baseline; không phải toàn bộ grid search.
+Baseline: P2, LoG σ=1, RGB+căn chỉnh, K=9, distance. SVM mặc định HOG C=10.
+Cấu hình | Accuracy | Macro-F1 | feature_seconds | fit_seconds | predict_seconds | cache_hit
+Edge baseline | 0.426396 | 0.440353 | 0.0002 | 0.0018 | 0.0157 | True
+K=1 | 0.345178 | 0.349992 | 0.0003 | 0.0013 | 0.0072 | True
+K=3 | 0.398477 | 0.403199 | 0.0002 | 0.0012 | 0.0072 | True
+K=15 | 0.441624 | 0.452830 | 0.0002 | 0.0013 | 0.0084 | True
+Uniform vote | 0.403553 | 0.415515 | 0.0002 | 0.0012 | 0.0081 | True
+LoG sigma=1.5 | 0.413706 | 0.422282 | 2.7641 | 0.0016 | 0.0080 | False
+Sobel | 0.411168 | 0.426767 | 2.9167 | 0.0017 | 0.0078 | False
+Laplacian | 0.406091 | 0.406880 | 2.6609 | 0.0015 | 0.0079 | False
+Canny | 0.314721 | 0.295229 | 3.1764 | 0.0014 | 0.0078 | False
+Grayscale without alignment | 0.416244 | 0.426504 | 1.5175 | 0.0015 | 0.0078 | False
+LoG-SVM C=0.1 | 0.068528 | 0.017982 | 0.0002 | 0.1209 | 0.0269 | True
+LoG-SVM C=10 | 0.489848 | 0.487505 | 0.0002 | 0.0744 | 0.0289 | True
+HOG-SVM C=0.1 | 0.131980 | 0.071027 | 0.0002 | 6.3604 | 1.6181 | True
+HOG-SVM C=10 | 0.837563 | 0.834874 | 0.0002 | 4.1492 | 1.4905 | True
+HOG-SVM C=100 | 0.837563 | 0.834874 | 0.0002 | 4.1083 | 1.4864 | True
+HSV-SVM C=1 | 0.078680 | 0.076421 | 0.0002 | 0.2040 | 0.0428 | True
+HSV-SVM C=100 | 0.098985 | 0.102871 | 0.0002 | 0.2679 | 0.0445 | True
+Lưu ý: feature_seconds có trộn đọc cache và trích mới; không dùng bảng này để kết luận tốc độ giữa thuật toán. Latency UI từng ảnh cũng gồm trạng thái cache/máy tại thời điểm chạy.
+Ví dụ có thể trình bày: K=9→3 làm F1 0.4404→0.4032 ở fold này; HOG C=10→.1 làm F1 .8349→.0710. K=15 tốt hơn K=9 trên fold này không đủ để thay cấu hình official.
+
+4. CÁC LỖI/VẤN ĐỀ ĐÃ XỬ LÝ
+- Tách thuật toán thành 3 cell có khối chức năng và giải thích toán học; phần dữ liệu/cache/evaluation dùng chung.
+- PNG trong suốt trước đây bỏ alpha khi đổi RGB: nay ghép nền trắng; test alpha=0 xác nhận pixel nền trắng.
+- Ảnh cực lớn có thể bị Pillow báo DecompressionBombError ngoài luồng bắt lỗi: nay đổi thành ValueError có hướng dẫn giới hạn 25 triệu pixel.
+- Thêm kiểm tra K nguyên, giá trị hữu hạn, fold nguyên 0–4. Từ chối K=0, K=2000, K=2.5, σ=0/NaN, C=0, fold=5/1.5, method/feature lạ.
+- Cô lập lỗi từng model: ImportError/OSError/ValueError/RuntimeError/KeyError không làm mất kết quả các model còn lại. Nếu có bản ghi thì ghi rõ dự đoán đã lưu.
+- Grad-CAM chỉ chạy sau khi bấm nút; lỗi gradient có thông báo thay vì làm ngừng trang.
+- Giữ lựa chọn phương pháp khi chuyển sang tải ảnh, kể cả thời điểm chưa chọn file.
+- Cảnh báo ảnh gần đồng màu và ảnh quá nhỏ; không giả vờ biết ảnh không có logo hoặc biết hãng ngoài 40 lớp.
+- Sửa chú thích thứ tự tiền xử lý: resize → căn chỉnh → padding.
+- Launcher tự bổ sung dữ liệu/model release v1.1 ở lần đầu, kiểm SHA-256, tránh ZIP traversal, không thay code hoặc file local đã có; ghi từng file qua .part.
+- Bỏ output notebook cũ sau khi sắp xếp cell để tránh người đọc nhầm kết quả với code đã sửa.
+- Lần viết script Chromium ban đầu có lỗi thao tác dropdown ảo/radio và chờ rerun: đã sửa harness để tìm theo nhãn và đợi Streamlit notRunning. Kết quả chính là lượt hoàn chỉnh cuối 35/35, không đếm các timeout harness là lỗi phân loại.
+
+5. GIỚI HẠN CÒN LẠI
+- Release v1.1 không chứa checkpoint CNN gốc. Không tìm thấy checkpoint tương ứng trong các thư mục CNN local đã kiểm tra. Vì vậy không có kết quả CNN live/Grad-CAM thật trên ảnh mới; chỉ kiểm tra giao diện thiếu checkpoint và fault injection cho luồng lỗi. Muốn chạy phải lấy đúng checkpoint và khớp SHA-256 trong cnn_registry.json.
+- HOG-SVM chỉ đúng 14/30 ảnh web trong lượt thử; Edge-KNN và các đặc trưng khác thấp hơn. Demo có lỗi phân loại thực sự, chưa phải sản phẩm nhận diện tổng quát.
+- Không phát hiện vị trí logo, không crop tự động, không từ chối hãng ngoài 40 lớp, không phân biệt chắc chắn ảnh không phải logo. Nên dùng ảnh đã cắt quanh một logo.
+- Bảng official, cấu hình slide joint và khảo sát một fold demo là ba ngữ cảnh khác nhau. Không ghép số liệu hoặc dùng test/web để chọn cấu hình mới.
+- Bootstrap network được kiểm tra bằng payload ZIP giả lập và ZIP release thật đã tải; không tải lại 200 MB bằng launcher để tránh tải trùng. Offline chỉ chạy khi dữ liệu/thư viện đã có.
+
+6. CÁC CÂU THẦY CÓ THỂ HỎI VÀ CÁCH THỬ
+01. Đổi K ngay ở đâu?
+    Tab Thay tham số → Edge + KNN → K → Chạy so sánh. Code ở EDGE_PARAMS và make_edge_model. K=9→3 đã thử; giữ cùng fold.
+02. K lớn hơn có luôn tốt hơn không?
+    Không. K nhỏ nhạy nhiễu; K lớn dễ trộn lớp. Fold này K=15 tốt hơn K=9, nhưng phải kiểm tra các fold trước khi chọn lại.
+03. Khoảng cách và trọng số có nghĩa gì?
+    d=||x-x_i||₂ trên vector L2. Uniform mỗi phiếu 1; distance là 1/d. Nếu d=0 sklearn chỉ để các điểm trùng đó bỏ phiếu, tránh chia 0.
+04. σ nằm ở đâu và tăng thì sao?
+    EDGE_PARAMS.sigma hoặc ô σ; LoG=|∇²(Gσ*I)|. Tăng σ làm mượt, giảm nhiễu nhưng có thể mất nét. σ=1→1.5 đã thử; Sobel/Laplacian không dùng σ.
+05. SVM-LoG có dùng ô σ của KNN không?
+    Không. svm_log_vector có Gaussian 7×7, σ=1 riêng. Muốn đổi phải sửa hàm này, tính lại vector và chuẩn bị model live mới.
+06. Ngưỡng Canny đổi ở đâu?
+    Trong edge_config: low=100, high=200. Cạnh mạnh vượt high; cạnh yếu vượt low được giữ khi nối với cạnh mạnh. Giữ low<high.
+07. Vì sao projection là 256 chiều?
+    Ảnh cạnh 128×128: tổng mỗi hàng có 128 phần tử, tổng mỗi cột có 128; nối lại rồi chia norm L2. Phép chiếu mất một phần bố cục 2D.
+08. PCA có phải giảm chiều không?
+    Trong demo này PCA tìm trục của tọa độ cạnh để ước lượng góc xoay; không giảm vector 256 chiều. Chỉ xoay góc nhỏ, ổn định và đủ điểm.
+09. Vì sao resize giữ tỉ lệ và dùng P2?
+    Tránh kéo méo hình logo. P2 tính cạnh ở vùng thật rồi đặt vào nền 0, giảm cạnh giả ở vùng padding. Đây là cấu hình demo v1.1, khác slide joint P1.
+10. C của SVM có phải confidence?
+    Không. Bài toán nhị phân min 1/2||w||²+CΣξ_i với ràng buộc margin. C lớn phạt vi phạm mạnh hơn; SVC đa lớp dùng one-vs-one.
+11. Đổi C như thế nào?
+    Chọn SVM, HOG rồi đổi C=10→0.1 và chạy. Chỉ fit lại; vector đặc trưng dùng cache. SVM_SELECTED_C quyết định C mặc định trên frontend theo feature.
+12. HOG có tham số nào?
+    hog_vector: 9 hướng trên 0–180°, cell 8×8, block 2×2, L2-Hys. 15×15×2×2×9=8100 phần tử cho ảnh 128×128. Sửa thì cần trích lại vector.
+13. HSV có bao nhiêu chiều?
+    hsv_vector dùng histogram chung 3 kênh, mỗi kênh 8 bin: 8³=512 chiều. Mất vị trí pixel nên có thể kém khi nền hoặc màu khác.
+14. Kernel/gamma đổi ở đâu?
+    make_svm_model đang SVC(kernel=linear, C=...). Gamma không có tác dụng với linear. Chuyển RBF cần thêm gamma và đánh giá lại; model live cũ vẫn là linear.
+15. Sửa notebook có chạy vào frontend ngay không?
+    Ctrl+S rồi Rerun Streamlit; bấm Chạy so sánh để có kết quả mới. Frontend chỉ thực thi cell tag backend. Restart nếu widget còn giữ giá trị cũ.
+16. Vì sao tab So sánh không đổi theo K vừa khảo sát?
+    Tab khảo sát fit train của một fold; tab So sánh dùng model live đã fit đủ 1970 development. Không lấy model đã thấy validation để báo điểm validation.
+17. Vì sao hiện Dự đoán đã lưu?
+    Không có model live phù hợp nhưng có kết quả offline cho đúng ảnh đó. Đọc nhãn nguồn rõ ràng; không gọi đó là lần suy luận CNN mới.
+18. Có đổi learning rate/epoch ngay trên demo không?
+    Không. CNN demo chỉ suy luận. Sửa CNN_CONFIGS, BATCH_SIZE ở cnn/CS231_CNN.ipynb, train lại, xuất checkpoint và cập nhật registry/checksum.
+19. Learning rate, batch, dropout, weight decay là gì?
+    LR là cỡ bước cập nhật; batch là số mẫu ước lượng gradient; epoch là một lượt qua train; dropout bỏ activation khi train; AdamW weight decay co trọng số. net.eval tắt dropout.
+20. CNN học gì khác đặc trưng thủ công?
+    Conv học bộ lọc từ loss; ReLU tạo phi tuyến, pooling giảm kích thước, GAP gom không gian, lớp cuối cho 40 logits. ResNet có nhánh residual F(x)+x.
+21. Softmax 90% có chắc đúng 90% không?
+    Không nếu chưa calibration. KNN vote và SVM decision score cũng không phải xác suất; không so trực tiếp ba loại score.
+22. Grad-CAM giải thích được nguyên nhân không?
+    L=ReLU(Σ_k α_k A_k), α_k là gradient logit trung bình trên không gian. Gợi ý vùng ảnh tác động, chưa chứng minh nguyên nhân. Cần checkpoint và gradient thật.
+23. Tại sao ảnh Toyota rõ mà dự đoán LandRover?
+    Có ca như ảnh web #35. Mô hình so đặc trưng đã học với 40 lớp; khác nền, tỉ lệ, phản sáng và dạng logo có thể làm sai. Mở vector/láng giềng để phân tích; không sửa nhãn tay.
+24. Đưa ảnh rác/không phải logo/hãng lạ thì sao?
+    Hệ thống vẫn có thể ép về một trong 40 lớp. Ảnh trắng và ảnh 1 pixel đã thử không crash nhưng nhãn không có ý nghĩa nhận dạng; cảnh báo không phải unknown detector.
+25. Đánh giá dựa vào gì?
+    Accuracy=đúng/tổng; F1_c=2P_cR_c/(P_c+R_c), Macro-F1 lấy trung bình 40 lớp. Khảo sát ở 1576 train/394 validation; official 2000 test giữ riêng.
+26. Có thể kết luận thuật toán nhanh hơn từ số ms này không?
+    Chưa. Phải cùng máy, số thread, warm-up, kích thước ảnh, số lần lặp và chính sách cache. feature_seconds đọc cache không tương đương trích mới.
+27. Mất mạng lúc lên trình bày thì sao?
+    Chạy launcher một lần trước để có thư viện và data. Khi đủ local, phân loại cổ điển và xem kết quả đã lưu không cần Internet. Đừng đợi buổi trình bày mới tải ~200 MB.
+
+7. CHI TIẾT 35 LƯỢT VÀ NGUỒN ẢNH
+Mỗi dòng model: NHÃN [LIVE / SAVED / N/A]. Thời gian lấy từ UI, không phải benchmark.
+
+#01 | PASS | Official test | nhãn thật: Abarth | test/Abarth/Abarth (002).JPG
+Nguồn trang: VLR-40 official test
+  ER: Dacia | Trực tiếp · 16.1 ms | Sai
+  HS: Maserati | Trực tiếp · 26.8 ms | Sai
+  RN: Abarth | Dự đoán đã lưu | Đúng
+  EG: Dacia | Trực tiếp · 23.5 ms | Sai
+  LS: Abarth | Trực tiếp · 11.6 ms | Đúng
+  VS: Fiat | Trực tiếp · 11.6 ms | Sai
+  SC: Renault | Dự đoán đã lưu | Sai
+
+#02 | PASS | Official test | nhãn thật: Audi | test/Audi/Audi (002).JPG
+Nguồn trang: VLR-40 official test
+  ER: Huyndai | Trực tiếp · 40.2 ms | Sai
+  HS: Audi | Trực tiếp · 23.2 ms | Đúng
+  RN: Audi | Dự đoán đã lưu | Đúng
+  EG: Infiniti | Trực tiếp · 39.7 ms | Sai
+  LS: Huyndai | Trực tiếp · 11.1 ms | Sai
+  VS: Audi | Trực tiếp · 11.4 ms | Đúng
+  SC: Audi | Dự đoán đã lưu | Đúng
+
+#03 | PASS | Official test | nhãn thật: BMW | test/BMW/BMW (002).jpg
+Nguồn trang: VLR-40 official test
+  ER: BMW | Trực tiếp · 15.3 ms | Đúng
+  HS: BMW | Trực tiếp · 22.7 ms | Đúng
+  RN: BMW | Dự đoán đã lưu | Đúng
+  EG: BMW | Trực tiếp · 13.3 ms | Đúng
+  LS: Abarth | Trực tiếp · 10.9 ms | Sai
+  VS: Mazda | Trực tiếp · 11.1 ms | Sai
+  SC: BMW | Dự đoán đã lưu | Đúng
+
+#04 | PASS | Official test | nhãn thật: Toyota | test/Toyota/Toyota (002).JPG
+Nguồn trang: VLR-40 official test
+  ER: Ford | Trực tiếp · 24.2 ms | Sai
+  HS: Toyota | Trực tiếp · 24.1 ms | Đúng
+  RN: Toyota | Dự đoán đã lưu | Đúng
+  EG: Huyndai | Trực tiếp · 23.3 ms | Sai
+  LS: Toyota | Trực tiếp · 10.7 ms | Đúng
+  VS: Audi | Trực tiếp · 11.7 ms | Sai
+  SC: Toyota | Dự đoán đã lưu | Đúng
+
+#05 | PASS | Official test | nhãn thật: Volvo | test/Volvo/Volvo (002).JPG
+Nguồn trang: VLR-40 official test
+  ER: Volvo | Trực tiếp · 36.5 ms | Đúng
+  HS: Volvo | Trực tiếp · 23.3 ms | Đúng
+  RN: Volvo | Dự đoán đã lưu | Đúng
+  EG: Volvo | Trực tiếp · 35.7 ms | Đúng
+  LS: Volvo | Trực tiếp · 11.6 ms | Đúng
+  VS: Suzuki | Trực tiếp · 11.8 ms | Sai
+  SC: Volvo | Dự đoán đã lưu | Đúng
+
+#06 | PASS | Web 100 | nhãn thật: Abarth | images/Abarth/Abarth_01.jpg
+Nguồn trang: https://www.autobild.de/artikel/auto-logos-fiat-ferrari-lamborghini-abarth-maserati-alfa-romeo-lancia-pagani-16483195.html
+URL ảnh: https://i.auto-bild.de/ir_img/2/5/0/9/2/3/1/Bildergalerie-Italienische-Auto-Logos-1152x768-b0c9ca4d02e00edd.jpg
+  ER: Toyota | Trực tiếp · 119.7 ms | Sai
+  HS: Mini | Trực tiếp · 24.5 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Toyota | Trực tiếp · 119.4 ms | Sai
+  LS: Chevrolet | Trực tiếp · 12.4 ms | Sai
+  VS: Bentley | Trực tiếp · 12.7 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#07 | PASS | Web 100 | nhãn thật: AlfaRomeo | images/AlfaRomeo/AlfaRomeo_01.jpg
+Nguồn trang: https://mexico.as.com/motor/que-significa-el-logo-de-alfa-romeo-n/
+URL ảnh: https://img.asmedia.epimg.net/resizer/v2/5TAQJM543NB45MK6LSF4BUGCLI.JPG?auth=d3a97a6170a6bd47f3daadfeebf0bacf965fbcba85e7106b39dbfa946d07b5e8&focal=1499%2C500&height=1200&width=1200
+  ER: Jaguar | Trực tiếp · 269.3 ms | Sai
+  HS: Jaguar | Trực tiếp · 25.2 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: AlfaRomeo | Trực tiếp · 268.1 ms | Đúng
+  LS: AlfaRomeo | Trực tiếp · 14.6 ms | Đúng
+  VS: Cadillac | Trực tiếp · 15.0 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#08 | PASS | Web 100 | nhãn thật: AstonMartin | images/AstonMartin/AstonMartin_01.jpg
+Nguồn trang: https://in.pinterest.com/pin/aston-martin-car-logo-design-wallpaper--747105025711156177/
+URL ảnh: https://i.pinimg.com/736x/2f/32/08/2f32086d6f75a2e719dc713eef3c6cba.jpg
+  ER: Huyndai | Trực tiếp · 325.9 ms | Sai
+  HS: RollsRoyce | Trực tiếp · 46.5 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: LandRover | Trực tiếp · 240.6 ms | Sai
+  LS: Lotus | Trực tiếp · 12.7 ms | Sai
+  VS: Bentley | Trực tiếp · 13.5 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#09 | PASS | Web 100 | nhãn thật: Audi | images/Audi/Audi_01.jpg
+Nguồn trang: https://vandal.elespanol.com/random/que-significa-realmente-el-logo-de-audi-y-como-se-creo-este-es-el-verdadero-significado-de-los-cuatro-anillos/32480.html
+URL ảnh: https://media.vandalsports.com/i/1706x960/3-2025/2025319111726_1.jpg
+  ER: Kia | Trực tiếp · 259.3 ms | Sai
+  HS: Audi | Trực tiếp · 26.9 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: LandRover | Trực tiếp · 256.9 ms | Sai
+  LS: Infiniti | Trực tiếp · 13.9 ms | Sai
+  VS: Audi | Trực tiếp · 14.5 ms | Đúng
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#10 | PASS | Web 100 | nhãn thật: BMW | images/BMW/BMW_01.jpg
+Nguồn trang: https://www.independent.co.uk/news/world/europe/former-bmw-employee-charged-corruption-germany-b1987327.html
+URL ảnh: https://static.independent.co.uk/2022/01/05/17/h_55105383.jpg
+  ER: BMW | Trực tiếp · 850.7 ms | Đúng
+  HS: BMW | Trực tiếp · 32.1 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Lamborghini | Trực tiếp · 847.8 ms | Sai
+  LS: Dacia | Trực tiếp · 18.6 ms | Sai
+  VS: Chevrolet | Trực tiếp · 19.1 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#11 | PASS | Web 100 | nhãn thật: Bentley | images/Bentley/Bentley_01.jpg
+Nguồn trang: https://www.asiae.co.kr/en/article/2026032508104625317
+URL ảnh: https://cphoto.asiae.co.kr/listimglink/1/2026032508055589240_1774393556.jpg
+  ER: Kia | Trực tiếp · 49.1 ms | Sai
+  HS: Audi | Trực tiếp · 23.8 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Bugatti | Trực tiếp · 47.3 ms | Sai
+  LS: Infiniti | Trực tiếp · 12.1 ms | Sai
+  VS: Audi | Trực tiếp · 12.0 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#12 | PASS | Web 100 | nhãn thật: Bugatti | images/Bugatti/Bugatti_01.jpg
+Nguồn trang: https://getwallpapers.com/collection/bugatti-logo-wallpaper
+URL ảnh: https://getwallpapers.com/wallpaper/full/3/2/1/1395980-bugatti-logo-wallpaper-2560x1700-for-tablet.jpg
+  ER: Mini | Trực tiếp · 626.9 ms | Sai
+  HS: Mini | Trực tiếp · 28.0 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Ford | Trực tiếp · 625.0 ms | Sai
+  LS: Mini | Trực tiếp · 16.4 ms | Sai
+  VS: Bugatti | Trực tiếp · 16.6 ms | Đúng
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#13 | PASS | Web 100 | nhãn thật: Cadillac | images/Cadillac/Cadillac_01.jpg
+Nguồn trang: https://sportishka.com/avtomobili/55046-marka-mashiny-s-kvadratom.html
+URL ảnh: https://sportishka.com/uploads/posts/2023-12/1701763715_sportishka-com-p-marka-mashini-s-kvadratom-oboi-20.jpg
+  ER: Jaguar | Trực tiếp · 393.4 ms | Sai
+  HS: Cadillac | Trực tiếp · 27.2 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Jaguar | Trực tiếp · 388.9 ms | Sai
+  LS: Suzuki | Trực tiếp · 14.0 ms | Sai
+  VS: Honda | Trực tiếp · 14.5 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#14 | PASS | Web 100 | nhãn thật: Chevrolet | images/Chevrolet/Chevrolet_01.jpg
+Nguồn trang: https://getwallpapers.com/collection/chevy-emblem-wallpaper
+URL ảnh: https://getwallpapers.com/wallpaper/full/e/d/a/1246762-download-chevy-emblem-wallpaper-3000x1526-for-full-hd.jpg
+  ER: Chevrolet | Trực tiếp · 1171.4 ms | Đúng
+  HS: Chevrolet | Trực tiếp · 31.8 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Chevrolet | Trực tiếp · 1172.1 ms | Đúng
+  LS: Chevrolet | Trực tiếp · 20.2 ms | Đúng
+  VS: Lamborghini | Trực tiếp · 19.9 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#15 | PASS | Web 100 | nhãn thật: Dacia | images/Dacia/Dacia_01.jpg
+Nguồn trang: https://cincodias.elpais.com/companias/2026-03-16/dacia-anuncia-1200-despidos-en-rumania-para-llevarse-produccion-a-turquia-y-eslovenia.html
+URL ảnh: https://imagenes.elpais.com/resizer/v2/3CUK2JQXNBEWNLA7HN3T4ATOL4.jpg?auth=b535e326e57e8f6f9693093c1fa23664d652587129d6bf5b9ba4f2a0f9beb963&height=1470&smart=true&width=1960
+  ER: Jeep | Trực tiếp · 463.5 ms | Sai
+  HS: Jeep | Trực tiếp · 28.7 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Jeep | Trực tiếp · 464.3 ms | Sai
+  LS: Subaru | Trực tiếp · 16.5 ms | Sai
+  VS: Honda | Trực tiếp · 17.6 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#16 | PASS | Web 100 | nhãn thật: Ferrari | images/Ferrari/Ferrari_01.jpg
+Nguồn trang: https://www.autox.com/news/industry-news/ferrari-overtakes-former-parent-company-stellantis-in-value-with-usd-54-billion-valuation-113225/
+URL ảnh: https://images.autox.com/uploads/2023/05/Ferrari-Logo.jpg
+  ER: LandRover | Trực tiếp · 145.5 ms | Sai
+  HS: Audi | Trực tiếp · 24.3 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: LandRover | Trực tiếp · 145.3 ms | Sai
+  LS: LandRover | Trực tiếp · 11.9 ms | Sai
+  VS: Ferrari | Trực tiếp · 12.0 ms | Đúng
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#17 | PASS | Web 100 | nhãn thật: Fiat | images/Fiat/Fiat_01.jpg
+Nguồn trang: https://www.creativebloq.com/design/logos-icons/fiat-ditches-its-logo-in-response-to-design-dispute
+URL ảnh: https://cdn.mos.cms.futurecdn.net/v2/t%3A0%2Cl%3A240%2Ccw%3A1440%2Cch%3A1080%2Cq%3A80%2Cw%3A1440/HMN23M5qVUnqoB2GYFSzVY.jpg
+  ER: LandRover | Trực tiếp · 261.8 ms | Sai
+  HS: BMW | Trực tiếp · 26.1 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: LandRover | Trực tiếp · 260.9 ms | Sai
+  LS: LandRover | Trực tiếp · 14.0 ms | Sai
+  VS: Bentley | Trực tiếp · 13.8 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#18 | PASS | Web 100 | nhãn thật: Ford | images/Ford/Ford_01.jpg
+Nguồn trang: https://www.perfectfinish.co.uk/approvals/
+URL ảnh: https://www.perfectfinish.co.uk/files/pages/ford.jpg
+  ER: Mini | Trực tiếp · 70.1 ms | Sai
+  HS: Maserati | Trực tiếp · 23.1 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Mini | Trực tiếp · 68.9 ms | Sai
+  LS: LandRover | Trực tiếp · 11.1 ms | Sai
+  VS: Lamborghini | Trực tiếp · 11.6 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#19 | PASS | Web 100 | nhãn thật: Honda | images/Honda/Honda_01.jpg
+Nguồn trang: https://www.independent.co.uk/news/honda-japan-tokyo-vietnam-brazil-b2802882.html
+URL ảnh: https://static.independent.co.uk/2025/08/06/11/Japan_Earns_Honda_11120.jpg?fit=crop&height=1200&width=1200
+  ER: Honda | Trực tiếp · 239.7 ms | Đúng
+  HS: Honda | Trực tiếp · 25.4 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Honda | Trực tiếp · 237.7 ms | Đúng
+  LS: Honda | Trực tiếp · 13.9 ms | Đúng
+  VS: Subaru | Trực tiếp · 14.0 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#20 | PASS | Web 100 | nhãn thật: Huyndai | images/Huyndai/Huyndai_01.jpg
+Nguồn trang: https://autos.yahoo.com/people-and-culture/articles/hyundais-logo-secretly-shows-two-200500505.html
+URL ảnh: https://s.yimg.com/lo/mysterio/api/fe26ed3f30ecfe61faef056d6aa9fa28457ecc1e7ea3532d0eacce465e248f89/lightyear_networkapi/resizefill_w1200%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fjalopnik_622%2F9c842a22acb37416852803145abc21d5
+  ER: Huyndai | Trực tiếp · 113.3 ms | Đúng
+  HS: Huyndai | Trực tiếp · 24.1 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Huyndai | Trực tiếp · 111.6 ms | Đúng
+  LS: Huyndai | Trực tiếp · 12.4 ms | Đúng
+  VS: Ferrari | Trực tiếp · 12.7 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#21 | PASS | Web 100 | nhãn thật: Infiniti | images/Infiniti/Infiniti_01.jpg
+Nguồn trang: https://ar.pinterest.com/pin/459367230748997167/
+URL ảnh: https://i.pinimg.com/736x/39/9f/69/399f69774d09694163f053079aeb278a.jpg
+  ER: Mini | Trực tiếp · 48.5 ms | Sai
+  HS: Infiniti | Trực tiếp · 22.9 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Lotus | Trực tiếp · 46.8 ms | Sai
+  LS: Bugatti | Trực tiếp · 11.5 ms | Sai
+  VS: Maserati | Trực tiếp · 11.5 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#22 | PASS | Web 100 | nhãn thật: Jaguar | images/Jaguar/Jaguar_01.jpg
+Nguồn trang: https://www.carsnitch.co.uk/used-cars/jaguar/xf/used-jaguar-xf-premium-luxury-d-auto-uk-31670708.html
+URL ảnh: https://vehiclecdn.com/c2/c604/bin/binca/316/31670708/jaguar-xf-diesel-2012.bedf96-0.jpg
+  ER: Toyota | Trực tiếp · 158.4 ms | Sai
+  HS: Bugatti | Trực tiếp · 23.2 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Toyota | Trực tiếp · 157.2 ms | Sai
+  LS: Lexus | Trực tiếp · 11.1 ms | Sai
+  VS: Honda | Trực tiếp · 11.4 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#23 | PASS | Web 100 | nhãn thật: Jeep | images/Jeep/Jeep_01.jpg
+Nguồn trang: https://www.moneydigest.com/2128035/car-brands-more-reliable-than-jeep/
+URL ảnh: https://www.moneydigest.com/img/gallery/10-car-brands-more-reliable-than-jeep/intro-1773615355.jpg
+  ER: Mini | Trực tiếp · 77.2 ms | Sai
+  HS: Jeep | Trực tiếp · 23.2 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Mini | Trực tiếp · 76.1 ms | Sai
+  LS: Mini | Trực tiếp · 11.0 ms | Sai
+  VS: Audi | Trực tiếp · 11.5 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#24 | PASS | Web 100 | nhãn thật: Kia | images/Kia/Kia_01.png
+Nguồn trang: https://www.foxnews.com/us/police-arrest-11-year-old-after-month-long-crime-spree-included-car-thefts-shootings
+URL ảnh: https://a57.foxnews.com/static.foxnews.com/foxnews.com/content/uploads/2024/06/1200/675/Kia.png?tl=1&ve=1
+  ER: Huyndai | Trực tiếp · 262.8 ms | Sai
+  HS: Kia | Trực tiếp · 23.8 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Huyndai | Trực tiếp · 263.3 ms | Sai
+  LS: Infiniti | Trực tiếp · 12.1 ms | Sai
+  VS: Infiniti | Trực tiếp · 12.4 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#25 | PASS | Web 100 | nhãn thật: Lamborghini | images/Lamborghini/Lamborghini_01.jpg
+Nguồn trang: https://in.pinterest.com/pin/lamborghini-logo--776448792026695992/
+URL ảnh: https://i.pinimg.com/736x/1c/a5/dc/1ca5dc23a775e6fb2957a729e5f9bd63.jpg
+  ER: Ferrari | Trực tiếp · 160.0 ms | Sai
+  HS: Dacia | Trực tiếp · 23.8 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Porsche | Trực tiếp · 162.9 ms | Sai
+  LS: Lamborghini | Trực tiếp · 13.6 ms | Đúng
+  VS: Chevrolet | Trực tiếp · 12.8 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#26 | PASS | Web 100 | nhãn thật: LandRover | images/LandRover/LandRover_01.jpg
+Nguồn trang: https://mycarmakesnoise.com/general/the-least-liked-car-brands-that-are-failing-to-stand-out/
+URL ảnh: https://mycarmakesnoise.com/wp-content/uploads/2023/07/Land-Rover-logo-1024x683.jpg
+  ER: Mini | Trực tiếp · 119.2 ms | Sai
+  HS: Bugatti | Trực tiếp · 24.1 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Mini | Trực tiếp · 118.5 ms | Sai
+  LS: Mini | Trực tiếp · 11.7 ms | Sai
+  VS: Audi | Trực tiếp · 12.1 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#27 | PASS | Web 100 | nhãn thật: Lexus | images/Lexus/Lexus_01.jpg
+Nguồn trang: https://wallpapersafari.com/lexus-logo-wallpaper/
+URL ảnh: https://cdn.wallpapersafari.com/99/93/tLjI4Q.jpg
+  ER: Lexus | Trực tiếp · 1533.2 ms | Đúng
+  HS: Lexus | Trực tiếp · 35.7 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Toyota | Trực tiếp · 1548.2 ms | Sai
+  LS: Lexus | Trực tiếp · 23.6 ms | Đúng
+  VS: Huyndai | Trực tiếp · 23.8 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#28 | PASS | Web 100 | nhãn thật: Lotus | images/Lotus/Lotus_01.jpg
+Nguồn trang: https://www.lotussf.com/2025/Lotus/Emira/SCCLEJAX2SHB20596/
+URL ảnh: https://cdn.inventoryrsc.com/414563926_6808418b7b31d59eb6993da9.jpg
+  ER: LandRover | Trực tiếp · 68.8 ms | Sai
+  HS: Bentley | Trực tiếp · 23.2 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: LandRover | Trực tiếp · 69.3 ms | Sai
+  LS: Ford | Trực tiếp · 10.9 ms | Sai
+  VS: Lotus | Trực tiếp · 11.6 ms | Đúng
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#29 | PASS | Web 100 | nhãn thật: MG | images/MG/MG_01.jpg
+Nguồn trang: https://www.loganscheapestcars.com.au/used-vehicles-loganholme/view/2023-MG-HS/34306697
+URL ảnh: https://nextgen-cella.cdn.dealersolutions.com.au/20260216/14ef4f6600c9d831c3004a30793ba74a.jpg
+  ER: Kia | Trực tiếp · 214.9 ms | Sai
+  HS: Mini | Trực tiếp · 24.1 ms | Sai
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Ford | Trực tiếp · 209.0 ms | Sai
+  LS: Chevrolet | Trực tiếp · 11.4 ms | Sai
+  VS: Infiniti | Trực tiếp · 11.7 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#30 | PASS | Web 100 | nhãn thật: Maserati | images/Maserati/Maserati_01.jpg
+Nguồn trang: https://unsplash.com/photos/maserati-emblem-rm68PpwfJz8
+URL ảnh: https://images.unsplash.com/photo-1576020111958-bff2cf17226d?fm=jpg&ixid=M3wxMjA3fDB8MHxjb2xsZWN0aW9uLXBhZ2V8MXxTWGNyZlZSakpsY3x8ZW58MHx8fHx8&ixlib=rb-4.1.0&q=60&w=3000
+  ER: Suzuki | Trực tiếp · 3406.2 ms | Sai
+  HS: Maserati | Trực tiếp · 59.8 ms | Đúng
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Maserati | Trực tiếp · 3430.6 ms | Đúng
+  LS: Maserati | Trực tiếp · 48.2 ms | Đúng
+  VS: Mini | Trực tiếp · 47.8 ms | Sai
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#31 | PASS | Tải ảnh lên | nhãn thật: Toyota | 01_Toyota.jpg
+Nguồn trang: https://logoblink.com/hidden-meaning-logos-hyundai-toyota-bmw/
+URL ảnh: https://logoblink.com/static/8ff2ace37b14b5a1284298a5d5777ff0/d6032/toyota-logo-meaning-hidden.jpg
+  ER: Toyota | Trực tiếp · 63.0 ms | —
+  HS: Toyota | Trực tiếp · 25.0 ms | —
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Toyota | Trực tiếp · 60.5 ms | —
+  LS: Toyota | Trực tiếp · 11.2 ms | —
+  VS: Mitsubishi | Trực tiếp · 11.4 ms | —
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#32 | PASS | Tải ảnh lên | nhãn thật: Toyota | 02_Toyota.jpg
+Nguồn trang: https://www.toyota.com.py/vehiculo/hilux-srx/
+URL ảnh: https://www.toyota.com.py/vehiculo/hilux-srx/imagenes/galeria/lg/hilux-srx-16-lg.jpg
+  ER: Huyndai | Trực tiếp · 463.7 ms | —
+  HS: Toyota | Trực tiếp · 26.5 ms | —
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Infiniti | Trực tiếp · 454.4 ms | —
+  LS: Chevrolet | Trực tiếp · 15.4 ms | —
+  VS: Infiniti | Trực tiếp · 16.7 ms | —
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#33 | PASS | Tải ảnh lên | nhãn thật: BMW | 03_BMW.jpg
+Nguồn trang: https://www.independent.co.uk/news/world/europe/former-bmw-employee-charged-corruption-germany-b1987327.html
+URL ảnh: https://static.independent.co.uk/2022/01/05/17/h_55105383.jpg
+  ER: BMW | Trực tiếp · 851.4 ms | —
+  HS: BMW | Trực tiếp · 29.8 ms | —
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Lamborghini | Trực tiếp · 849.7 ms | —
+  LS: Dacia | Trực tiếp · 19.5 ms | —
+  VS: Chevrolet | Trực tiếp · 19.8 ms | —
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#34 | PASS | Tải ảnh lên | nhãn thật: Toyota | 04_Toyota.jpg
+Nguồn trang: https://www.houstonchronicle.com/business/economy/article/Toyota-tops-Consumer-Reports-auto-reliability-12292297.php
+URL ảnh: https://s.hdnux.com/photos/66/67/47/14383583/4/1920x0.jpg
+  ER: Kia | Trực tiếp · 545.0 ms | —
+  HS: Mini | Trực tiếp · 26.5 ms | —
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: Kia | Trực tiếp · 545.7 ms | —
+  LS: Ford | Trực tiếp · 15.3 ms | —
+  VS: Mitsubishi | Trực tiếp · 21.1 ms | —
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+#35 | PASS | Tải ảnh lên | nhãn thật: Toyota | 05_Toyota.jpg
+Nguồn trang: https://urgente24.com/dinero/toyota-el-achique-incluye-una-tanda-despidos-causa-con-indemnizacion-agravada-n594761
+URL ảnh: https://media.urgente24.com/p/9ebc514cd84b256554bc8d2eda4fb146/adjuntos/319/imagenes/003/020/0003020350/toyota-logo-4pjpg.jpg
+  ER: LandRover | Trực tiếp · 106.9 ms | —
+  HS: LandRover | Trực tiếp · 23.4 ms | —
+  RN: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+  EG: LandRover | Trực tiếp · 110.4 ms | —
+  LS: Toyota | Trực tiếp · 13.1 ms | —
+  VS: Volvo | Trực tiếp · 13.5 ms | —
+  SC: Chưa có dự đoán | Thiếu checkpoint CNN gốc | —
+
+8. CHI TIẾT CÁC KIỂM TRA BIÊN
+Reject K=0 | PASS | "ValueError: K, σ và C phải dương; K không vượt số ảnh train"
+Reject too large K | PASS | "ValueError: K, σ và C phải dương; K không vượt số ảnh train"
+Reject fractional K | PASS | "ValueError: K phải nguyên; K, σ và C phải là số hữu hạn"
+Reject sigma=0 | PASS | "ValueError: K, σ và C phải dương; K không vượt số ảnh train"
+Reject C=0 | PASS | "ValueError: K, σ và C phải dương; K không vượt số ảnh train"
+Reject NaN sigma | PASS | "ValueError: K phải nguyên; K, σ và C phải là số hữu hạn"
+Reject fold=5 | PASS | "ValueError: Fold validation phải là số nguyên từ 0 đến 4"
+Reject fractional fold | PASS | "ValueError: Fold validation phải là số nguyên từ 0 đến 4"
+Reject unknown method | PASS | "ValueError: Phương pháp phải là edge hoặc svm"
+Reject unknown SVM feature | PASS | "ValueError: Đặc trưng SVM phải là log, hog hoặc hsv"
+Transparent PNG | PASS | "Transparent PNG composited on white; RGB returned"
+Reject corrupt JPEG | PASS | "UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7ebdabf05260>"
+Reject GIF renamed as PNG | PASS | "ValueError: Chọn JPEG/PNG dưới 25 triệu pixel"
+Reject enormous image header | PASS | "ValueError: Ảnh vượt giới hạn 25 triệu pixel"
+Solid white | PASS | {"predictions": {"edge_gray": "Jeep", "edge_rgb": "AstonMartin", "log_svm": "Chevrolet", "hog_svm": "Honda", "hsv_svm": "AstonMartin"}, "note": "Forced 40-class predictions, not evidence of a visible logo"}
+1 pixel | PASS | {"predictions": {"edge_gray": "Jeep", "edge_rgb": "AstonMartin", "log_svm": "Chevrolet", "hog_svm": "Honda", "hsv_svm": "Infiniti"}, "note": "Forced 40-class predictions, not evidence of a visible logo"}
+Narrow image | PASS | {"predictions": {"edge_gray": "Jeep", "edge_rgb": "AstonMartin", "log_svm": "Chevrolet", "hog_svm": "Honda", "hsv_svm": "Audi"}, "note": "Forced 40-class predictions, not evidence of a visible logo"}
+CNN availability simple | PASS | {"available": false, "reason": "Thiếu checkpoint CNN gốc"}
+CNN availability resnet | PASS | {"available": false, "reason": "Thiếu checkpoint CNN gốc"}
+Live model fingerprint | PASS | "compatible"
+
+9. FILE LOCAL VÀ CHẠY LẠI
+Bằng chứng local (được bỏ qua bởi Git): /home/minhnq/School/CS231/Project/car-logo-cs231-vscode-github/Project_CS231-demo/CS231_Demo_Compact/data/verification_2026-12-03
+- browser/browser_results.json: đầy đủ 35 ca và 7 dòng kết quả/ca.
+- browser/case_01.png, case_05.png, case_06.png, case_30.png, case_35.png: ảnh chụp giao diện.
+- backend_results.json: 37 kiểm tra, tham số và thời gian.
+- fresh_web/: 5 ảnh mới, manifest nguồn, contact sheet. Ảnh có sẵn ở data/web100/.
+Chạy từ repo root:
+  python -m pytest tests/test_demo_compact.py -q
+  python scripts/check_demo_backend.py --output CS231_Demo_Compact/data/backend_checks.json
+  python -m streamlit run CS231_Demo_Compact/frontend.py --server.port 8513
+  python scripts/test_demo_browser.py --output CS231_Demo_Compact/data/browser_checks
+Script Chromium cần playwright và Chromium; có thể thêm --fresh-manifest với JSON đường dẫn ảnh local để thử ảnh mới.
+Không commit dataset, ảnh web, model, môi trường ảo hoặc cache. Commit gồm code demo, script kiểm tra, test và báo cáo này.
