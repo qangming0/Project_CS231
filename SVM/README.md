@@ -1,13 +1,3 @@
-# SVM phân loại logo xe — LoG, HOG và HSV
-
-Bản thay thế phần `SVM/` của Project_CS231, cập nhật 03/12/2026. Chỉ chạy SVM tuyến tính
-trên ba đặc trưng thủ công; dùng lại audit v3 và các group folds của nhóm.
-
-**Dữ liệu:** 1.970 development, 2.000 official test, 40 hãng. Ảnh đầu vào đã crop logo.
-**Pipeline:** trích LoG/HOG/HSV → chuẩn hóa L2 riêng từng vector → `SVC(kernel="linear", C)`.
-Khảo sát riêng từng đặc trưng: 3 × 7 C × 5 group folds = **105 lượt fit CV**.
-
-## Kết quả Kaggle đã chạy
 
 | Đặc trưng | C | Macro-F1 selection CV ± SD | Accuracy test | Macro-F1 test | Đúng/test |
 |---|---:|---:|---:|---:|---:|
