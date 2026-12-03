@@ -52,7 +52,11 @@ def comparison():
     st.title('Khảo sát tham số')
     st.write('So sánh trên development validation; kết quả official test giữ riêng ở trang Kết quả & lỗi.')
     defaults = b['PARAMS']
-    method = st.radio('Phương pháp', ['edge', 'hog'], format_func=lambda x: 'Edge + KNN' if x == 'edge' else 'HOG + SVM', horizontal=True)
+    method = st.radio('Phương pháp', ['edge', 'svm'], format_func=lambda x: 'Edge + KNN' if x == 'edge' else 'SVM', horizontal=True)
+    svm_names = {'log': 'LoG projection', 'hog': 'HOG', 'hsv': 'HSV histogram'}
+    if method == 'svm':
+        feature = st.selectbox('Đặc trưng SVM', list(svm_names), index=list(svm_names).index(defaults['svm_feature']),
+                               format_func=svm_names.get)
     with st.form('parameters_'+revision):
         a, c, d = st.columns(3)
         params = dict(defaults)
@@ -65,17 +69,25 @@ def comparison():
             params['color_mode'] = d.selectbox('Kênh màu', ['rgb', 'gray'], index=['rgb', 'gray'].index(defaults['color_mode']))
             params['alignment'] = a.checkbox('Căn chỉnh logo', value=defaults['alignment'])
         else:
-            params['C'] = c.number_input('C · mức phạt SVM', min_value=.000001, max_value=100., value=float(defaults['C']), format='%.6f', step=.001)
+            params['svm_feature'] = feature
+            params['C'] = c.number_input('C · mức phạt SVM', min_value=.000001, max_value=1000.,
+                                         value=float(b['SVM_SELECTED_C'][feature]), format='%.6f', step=1.,
+                                         key='C_'+feature)
         run = st.form_submit_button('Chạy so sánh', type='primary')
-    st.caption('K dùng lại vector đặc trưng; σ cần trích lại vector. C dùng lại HOG rồi fit lại SVM. Thời gian trích đặc trưng có cache không dùng để kết luận thuật toán nhanh hơn.')
+    st.caption('K dùng lại vector đặc trưng; σ cần trích lại vector. C dùng lại vector LoG/HOG/HSV rồi fit lại SVM; '
+               'baseline SVM dùng C đã chọn bằng CV (LoG 10, HOG 10, HSV 100). '
+               'Thời gian trích đặc trưng có cache không dùng để kết luận thuật toán nhanh hơn.')
     if run:
         baseline = dict(b['BASELINE'], fold=params['fold'])
+        if method == 'svm':
+            baseline.update(svm_feature=feature, C=b['SVM_SELECTED_C'][feature])
         with st.spinner('Fit và đánh giá trên cùng tập validation…'):
             first = b['evaluate_parameters'](method, baseline)
             second = b['evaluate_parameters'](method, params)
         st.session_state.setdefault('trials', {})[method] = (first, second)
     if method not in st.session_state.get('trials', {}):
-        st.info('Gợi ý: giữ mọi thứ mặc định, đổi K từ 9 thành 3 rồi chạy so sánh.'); return
+        st.info('Gợi ý: giữ mọi thứ mặc định, đổi K từ 9 thành 3 rồi chạy so sánh.' if method == 'edge'
+                else 'Gợi ý: chọn HOG, đổi C từ 10 thành 0.1 rồi chạy so sánh.'); return
     first, second = st.session_state.trials[method]
     st.caption(f"Lần chạy đã lưu: {second['summary']['method']} · fold {second['summary']['fold']} · {second['summary']['train_images']} train / {second['summary']['validation_images']} validation")
     changed = {k: f"{first['parameters'][k]} → {v}" for k, v in second['parameters'].items() if v != first['parameters'][k]}
@@ -106,7 +118,7 @@ def classify():
     with controls:
         image, name, truth = selected_image()
         selected = st.pills('Phương pháp', list(b['NAMES']), selection_mode='multi',
-            default=['edge_rgb', 'hog', 'resnet'], format_func=b['NAMES'].get)
+            default=['edge_rgb', 'hog_svm', 'resnet'], format_func=b['NAMES'].get)
     with preview:
         view = st.segmented_control('Quan sát ảnh', ['Ảnh gốc', 'LoG', 'HOG'], default='Ảnh gốc', label_visibility='collapsed')
         shown = image
@@ -182,20 +194,23 @@ def render_features(image):
     for ax, (key, value) in zip(axes, views['maps'].items()):
         ax.imshow(value, cmap='gray'); ax.set_title(key); ax.axis('off')
     st.pyplot(fig); plt.close(fig)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 3))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 3))
     axes[0].plot(views['projection']); axes[0].set_title('Projection cạnh · 256 chiều · L2 norm')
     axes[1].imshow(views['hog_image'], cmap='gray'); axes[1].set_title(f"HOG · {len(views['hog_vector'])} chiều"); axes[1].axis('off')
+    axes[2].bar(range(len(views['hsv_vector'])), views['hsv_vector'], width=1.0)
+    axes[2].set_title(f"HSV 8×8×8 · {len(views['hsv_vector'])} chiều · L2 norm")
     st.pyplot(fig); plt.close(fig)
-    st.caption('Hiển thị dùng cấu hình baseline trong notebook; hình cạnh được chuẩn hóa độ sáng chỉ để xem.')
+    st.caption('Hiển thị dùng cấu hình baseline trong notebook; hình cạnh được chuẩn hóa độ sáng chỉ để xem. '
+               'HOG và HSV là đúng vector đưa vào SVM.')
 
 
 def results():
     st.title('Kết quả thực nghiệm')
     metrics, predictions = b['recorded_results']()
-    st.write('Official test · 2.000 ảnh · kết quả frozen của sáu phương pháp')
+    st.write(f'Official test · 2.000 ảnh · kết quả frozen của {len(metrics)} phương pháp')
     st.dataframe(metrics.set_index('model')[['accuracy','macro_precision','macro_recall','macro_f1','correct']].style.format({k:'{:.2%}' for k in ['accuracy','macro_precision','macro_recall','macro_f1']}), width='stretch')
     key = st.selectbox('Xem dự đoán và confusion matrix', list(b['NAMES']), format_func=b['NAMES'].get)
-    st.caption('Kết quả CNN/VGG là kết quả đã lưu. Khả năng chạy live được kiểm tra riêng theo checkpoint local.')
+    st.caption('Kết quả CNN là kết quả đã lưu. Khả năng chạy live được kiểm tra riêng theo checkpoint local.')
     truth_col = next(c for c in ('label', 'truth', 'y_true') if c in predictions.columns)
     cm = b['confusion_matrix'](predictions[truth_col], predictions[key], labels=b['CLASSES'])
     fig, ax = plt.subplots(figsize=(11, 9))

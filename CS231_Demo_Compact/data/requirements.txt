@@ -10,7 +10,6 @@ matplotlib>=3.7
 joblib>=1.3
 threadpoolctl>=3
 # CNN: install PyTorch/torchvision separately for your CPU/CUDA platform.
-# VGG16: chỉ hiển thị kết quả đã lưu trong bản gọn.
 
 notebook>=7
 ipykernel>=6
