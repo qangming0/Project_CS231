@@ -1,74 +1,95 @@
-# Edge–KNN trong đồ án CS231
+# Edge-KNN — Joint Grid Search và đối chứng tuần tự
 
-Notebook chính: `CS231_Edge_KNN_Baseline.ipynb`, gồm khảo sát/audit dữ liệu, tiền xử lý, bốn detector, Edge Projection, KNN/model selection, RGB/Alignment, đánh giá và phân tích lỗi.
+Cập nhật 03/12/2026. Notebook: `CS231_Edge_KNN_Baseline.ipynb`. Kết quả mới: `edge_knn_results/cs231_joint/`. Kết quả tuần tự và dữ liệu audit v3 trong `cs231_v3/` được giữ nguyên; không sửa phương pháp SVM/CNN hoặc notebook giải thích 30 ảnh.
 
-## Dữ liệu và phương pháp
+## Thay đổi phương pháp lựa chọn
 
-[VLR-40 v3](https://doi.org/10.17632/dr233ns3g6.3) có 4.000 ảnh crop logo thuộc 40 hãng. Sau audit còn 1.970 ảnh development; giữ đủ 2.000 official test. Không sửa ảnh nguồn hoặc nhãn. Manifest, group ID, quyết định audit và folds được giữ nguyên. Những cặp chưa xác minh được ghi nhận là giới hạn, không tự động loại ảnh.
+Bỏ khóa padding tại K=3/uniform. Lưới Joint xét đồng thời **P0/P1/P2 × detector × tham số detector × K × weights**. Grayscale, Edge Projection 256 chiều, L2 normalization và Euclidean giữ nguyên.
 
-Resize giữ tỉ lệ về cạnh dài 128 (area khi giảm, linear khi tăng), padding replicate. So sánh P0 (giữ cạnh padding), P1 (xóa cạnh ngoài vùng thật sau lọc), P2 (lọc vùng thật rồi đặt vào bản đồ 128×128). Sobel dùng magnitude L2; Laplacian dùng kernel 4 láng giềng; LoG là Gaussian rồi trị tuyệt đối Laplacian; Canny dùng Gaussian riêng, aperture=3, L2gradient=True. Edge Projection nối 128 tổng hàng và 128 tổng cột, chuẩn hóa L2; vector 0 giữ nguyên.
+- Sobel/Laplacian: một bộ tham số mỗi detector; LoG: σ=0.5,0.8,1,1.5,2; Canny: σ=0.8,1,1.5 × 6 cặp ngưỡng (25,50), (50,100), (75,150), (100,200), (50,150), (100,300).
+- K=1,3,5,7,9,11,15,21,31,41,61,81; weights uniform/distance. Tổng **75 cấu hình đặc trưng × 24 cấu hình KNN = 1.800 tổ hợp** trong mỗi lần chọn.
+- K=61,81 trước đây chỉ thử khi tốt nhất tại 41; nay là một phần lưới cố định cho mọi cấu hình. Đối chứng tuần tự giữ nguyên quy tắc mở rộng cũ. Đây là so sánh hai quy trình với không gian ứng viên khả dụng như đã công bố, không khẳng định mọi chênh lệch chỉ do riêng padding.
+- Xếp hạng theo Macro-F1 trung bình, rồi Accuracy và chuỗi cấu hình chuẩn hóa. Không mặc định padding, detector, σ/ngưỡng, K hoặc weights tốt nhất.
 
-Chọn trên development theo thứ tự: padding chung ở K=3 uniform → tham số detector → K/weights từng detector → xếp hạng detector. Tiêu chí là Macro-F1, sau đó Accuracy và thứ tự cấu hình để phân giải hòa. Nested StratifiedGroupKFold: outer 5, inner 3; final CV 5 fold. Seed 42. Lưới K: 1,3,5,7,9,11,15,21,31,41; thử thêm 61,81 nếu tốt nhất tại 41. Chi tiết lưới detector và quy tắc đã khóa nằm trong `experiment_protocol.json`.
+## Nested CV và chống leakage
 
-Ablation giữ tham số đã chọn, so sánh A=Gray, B=RGB, C=Gray+Alignment, D=RGB+Alignment trên cùng folds. RGB lấy maximum bản đồ cạnh từng kênh. Alignment dùng PCA trên vùng thật, chỉ xoay góc nhỏ ổn định và theo dõi validity mask. Chọn bổ sung nếu gain F1 trung bình ≥0.005, dương ở ≥4/5 fold và vượt điểm baseline CV. Không chọn lại theo test.
+Dùng **đúng manifest 1.970 development / 2.000 official test** và seed 42. Nested StratifiedGroupKFold **5 outer × 3 inner**, Final Group CV **5 fold**. Mỗi outer-train chạy trọn 1.800 tổ hợp trong inner CV; outer-validation không chọn tham số. Hai quy trình cùng inner/outer folds, mỗi ảnh có đúng một dự đoán OOF mỗi quy trình. Chỉ Final CV trên toàn development chọn cấu hình refit. Official test được dùng sau khi khóa protocol và cấu hình; không dùng so sánh test để chọn Joint/Sequential hay đổi mô hình.
 
-## Cấu hình và kết quả
+Cache đặc trưng khóa bằng hash nguồn/manifest/source toán tử/cấu hình/phiên bản thư viện. Đặc trưng là phép biến đổi độc lập từng ảnh, nên tính vector toàn development rồi cắt outer-train không học từ outer-validation. Không cache đặc trưng test trước khi khóa cấu hình. Trong mỗi cấu hình/fold, chỉ gọi tìm 81 láng giềng một lần, dùng lại khoảng cách và chỉ số cho cả 12 K và 2 weights. Quy trình tuần tự được tái dựng từ cùng bảng điểm, giữ padding tham chiếu, thứ tự chọn tham số, quy tắc mở rộng và phân giải hòa của cách cũ; không tính lại khoảng cách cho đối chứng.
 
-Cả hai mô hình dùng **LoG σ=1, P2, K=9, distance**, khoảng cách Euclidean; refit trên toàn bộ development.
+Có **36.000 dòng điểm fold**: 5 × 1.800 × 3 inner-fold + 1.800 × 5 final-fold. Bảng lưu trong `outer_*_selection/grid_folds.csv` và `final_selection/grid_folds.csv`; bảng summary và cấu hình chọn được lưu kèm để kiểm tra đầy đủ lưới.
 
-| Mô hình | Accuracy | Macro-F1 | Đúng / test |
-|---|---:|---:|---:|
-| Grayscale | 0.4170 | 0.4252413761 | 834 / 2.000 |
-| RGB + Alignment | 0.4435 | 0.4511353062 | 887 / 2.000 |
+## So sánh trên cùng outer folds
 
-Edge Projection mất bố cục hai chiều, có thể nhầm logo gần hình dạng và nhạy với nền/chi tiết mảnh. Phân tích lỗi dùng mẫu ngẫu nhiên tối đa 120 ảnh sai, seed 42, có quan sát thủ công và hình láng giềng. Bootstrap 2.000 lần theo nhóm phụ thuộc test mô tả độ bất định. Test đã từng được xem trong các phiên bản trước; các cặp audit chưa xác minh và lựa chọn bổ sung trên development vẫn là giới hạn cần báo cáo.
+| Quy trình | Outer Accuracy (mean ± std) | Outer Macro-F1 (mean ± std) |
+|---|---|---|
+| sequential | 0.4102 ± 0.0211 | 0.4185 ± 0.0223 |
+| joint | 0.4086 ± 0.0198 | 0.4162 ± 0.0215 |
 
-## Chạy lại
+| Outer fold (0-based) | Δ Accuracy | Δ Macro-F1 |
+|---|---|---|
+| 0 | -0.0051 | -0.0086 |
+| 1 | 0.0102 | 0.0055 |
+| 2 | -0.0127 | -0.0174 |
+| 3 | 0.0000 | 0.0000 |
+| 4 | 0.0000 | 0.0091 |
 
-Từ thư mục gốc, dùng Python ≥3.10 và môi trường đã cài dependencies:
+Δ là Joint−Sequential. Macro-F1 chênh lệch trung bình **-0.0023**, dương ở **2/5 fold**. Cần phân biệt điểm lựa chọn tốt hơn với khả năng khái quát: Joint duyệt nhiều ứng viên hơn nên điểm inner/final tối ưu không thấp hơn cách tuần tự, nhưng không bảo đảm outer/test tăng. Năm fold không đủ để khẳng định ưu thế tổng quát hay ý nghĩa thống kê. Mean ± std là mô tả năm outer fold, không phải khoảng tin cậy.
+
+Cấu hình và toàn bộ dự đoán OOF của đối chứng tuần tự khớp kết quả v3; kiểm tra này chạy ngay trong notebook. Các outer/inner/final folds khớp dữ liệu chia đã lưu của v3.
+
+## Kết quả Final CV
+
+Mỗi ô là Macro-F1 tốt nhất sau khi tối ưu tham số detector, K và weights ở padding/detector tương ứng. Đây là điểm lựa chọn, không phải test score:
+
+| Padding | Sobel | Laplacian | LoG | Canny |
+|---|---|---|---|---|
+| P0 | 0.3763 | 0.3658 | 0.3977 | 0.2783 |
+| P1 | 0.3935 | 0.3777 | 0.4255 | 0.3025 |
+| P2 | 0.3935 | 0.3777 | 0.4211 | 0.3048 |
+
+| Detector | Padding | Tham số | K | Weights | Final CV F1 |
+|---|---|---|---|---|---|
+| log | P1 | {'sigma': 0.8} | 9 | distance | 0.4255 |
+| sobel | P1 | {} | 11 | distance | 0.3935 |
+| laplacian | P1 | {} | 7 | distance | 0.3777 |
+| canny | P2 | {'high': 150, 'low': 50, 'sigma': 1.0} | 7 | distance | 0.3048 |
+
+Sobel và Laplacian cho cùng điểm ở P1/P2; P1 được chọn theo quy tắc phân giải hòa, không phải bằng chứng P1 tốt hơn P2 cho hai detector này.
+
+Cấu hình chính được chọn: **log, P1, params={'sigma': 0.8}, K=9, distance**, Grayscale. Đồ thị `knn_cv_curves.png` giữ padding và tham số của finalist từng detector, vẽ cả 12 K và hai weights với độ lệch chuẩn năm fold. Không lấy max qua nhiều tham số ở từng K để tạo một đường cong dễ gây hiểu nhầm.
+
+## RGB/PCA và đánh giá cuối
+
+RGB/PCA vẫn là thực nghiệm phụ trong hai cell. Giữ bốn finalist Grayscale, so sánh A=Gray/B=RGB/C=Gray+PCA/D=RGB+PCA trên cùng Final CV 5 fold; không giảm chiều đặc trưng. Chỉ chọn bổ sung nếu mean gain so với A tương ứng ≥0.005, dương ≥4/5 fold và vượt điểm CV mô hình chính. Đây là khảo sát development sau lựa chọn, không phải nested estimate độc lập. Tối đa hai cấu hình được khóa trước test; không dùng test để chọn lại.
+
+| Mô hình Joint | Accuracy | Macro Precision | Macro Recall | Macro-F1 | Đúng / test |
+|---|---|---|---|---|---|
+| Grayscale (chính) | 0.4270 | 0.5078 | 0.4270 | 0.4352 | 854 / 2.000 |
+| RGB + PCA (phụ) | 0.4475 | 0.5275 | 0.4475 | 0.4547 | 895 / 2.000 |
+
+Các file `main_selection.json`, `experiment_protocol.json`, `selection_before_test.json` khóa quyết định trước test. Các file predictions, metrics từng hãng và confusion matrix được tái tạo ở thư mục Joint, nhưng notebook chỉ trình bày bảng đánh giá cuối theo yêu cầu. Không ghi đè dự đoán v3 để ép so khớp hai phương pháp khác nhau. Lần chạy lại cùng phiên bản Joint phải khớp dự đoán Joint đã lưu.
+
+Ở finalist LoG, RGB riêng đạt Final CV F1 0,4385 nhưng chỉ tăng ở 3/5 fold; PCA riêng cũng chỉ tăng ở 3/5 fold. RGB+PCA đạt 0,4384, gain 0,0129 và dương 4/5 fold nên đáp ứng quy tắc ổn định để chọn làm đối chứng test. Không chỉ lấy cấu hình có mean lớn nhất mà bỏ qua tiêu chí đã khóa.
+
+## Notebook, kiểm chứng và slide
+
+29 → 19 cell; 10 → 8 cell code; 143 → 93 dòng trong cell code (gồm chú thích/dòng trắng). Source mới `edge_joint.py` chứa phần tìm kiếm/đối chứng, dùng lại nguyên toán tử, đặc trưng, hàm chấm điểm và KNN gốc. `edge_v3_analysis.lock_test()` chỉ thêm đối số mô tả quy trình, giá trị mặc định giữ nguyên cách cũ. Notebook chỉ hiển thị bảng outer CV/chênh lệch, Padding × Detector, finalist, đường cong K/weights, đối chứng phụ gọn và bảng test. Đã bỏ output audit dài, hình tiền xử lý lặp, bootstrap và gallery lỗi khỏi notebook chính; notebook 30 ảnh vẫn riêng.
+
+Bộ kiểm thử `tests/test_edge_v3.py` + `tests/test_edge_joint.py`: **8 passed**. Kiểm tra toán tử/projection, artifact bất biến, group folds/vote/metrics; lưới nhỏ so với sklearn trực tiếp; số lần tính láng giềng; phạm vi dữ liệu truyền vào inner selection; phân giải hòa xác định. Notebook chạy toàn bộ bằng kernel mới; kiểm tra thêm coverage lưới thật và kết quả tuần tự so với v3.
+
+Nội dung slide Edge-KNN đã cập nhật trong `presentation/EDGE_KNN_SLIDES.md` với số liệu Joint và đối chứng trên. `presentation/SLIDES_OUTLINE.md` là dàn ý SVM cũ nên giữ nguyên. Không có tệp PPTX/PDF Edge-KNN trong workspace để sửa trực tiếp.
+
+## Giới hạn và chạy lại
+
+Test đã từng được xem ở các phiên bản trước; không mô tả là đánh giá mù hoàn toàn. Bốn cặp audit chưa xác minh vẫn là giới hạn. Edge Projection mất bố cục hai chiều, nhạy với nền/chi tiết mảnh/góc nhìn. RGB/PCA không bảo đảm cải thiện trên dữ liệu mới.
 
 ```bash
 python -m pip install -r requirements-edge-knn.txt
-# Có thể dùng requirements-tested.txt trong thư mục kết quả để khớp môi trường gốc.
-export VLR40_ROOT="/đường/dẫn/bất/kỳ/VLR-40"  # Thư mục chứa train/ và test/
+# Chỉ đặt khi dataset nằm ngoài đường dẫn mặc định:
+export VLR40_ROOT="/duong/dan/VLR-40"
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/run_edge_notebook.py
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest tests/test_edge_v3.py tests/test_edge_joint.py -q
 ```
 
-Script chạy toàn bộ notebook trong kernel mới và lưu output. Notebook tự tính lại audit, folds, model selection và dự đoán; dừng nếu artifact đã khóa khác nội dung hoặc dự đoán chính thức thay đổi. Cache đặc trưng chỉ giúp tránh tính lại ảnh trong quá trình CV; có thể xóa `feature_cache/` trước khi chạy để tính lại toàn bộ.
-
-`VLR40_ROOT` xác định vị trí ảnh; không cần cấu trúc thư mục của tác giả hoặc symlink. `scan_originals()` chỉ tạo metadata định danh, còn `runtime_paths()` ghép `VLR40_ROOT / relative_path` trong bộ nhớ để đọc ảnh. Không ghi đường dẫn runtime vào manifest.
-
-Các CSV lịch sử (`screen_raw.csv`, `raw_metadata.csv`, `split_manifest.csv` và manifest v2) được giữ nguyên từng byte, kể cả cột `path` cũ. Khi tái lập, `verify_locked_table()` đối chiếu toàn bộ hàng/cột ngoài `path`: relative_path, SHA file/pixel, nhãn, kích thước, hash cảm nhận, nhóm và split. Không bỏ qua thay đổi dữ liệu hoặc quyết định audit. Manifest chính thức vẫn có SHA-256 `348c720e13c1ae63c565105053fc413db019a094d5d726dec0b4b443397bc8dd`; folds và cấu hình khóa trước test vẫn kiểm tra bằng nội dung gốc.
-
-Các kiểm tra tối thiểu về toán tử, projection, group folds, bỏ phiếu KNN và metrics nằm trong `tests/test_edge_v3.py` (`python -m pytest tests/test_edge_v3.py`, cần pytest). Các kiểm tra dữ liệu và so sánh dự đoán chạy ngay trong notebook.
-
-## Những tệp cần giữ
-
-Trong `edge_knn_results/cs231_v3/`:
-
-- `raw_metadata.csv`, `screen_*.csv`, `audit*.csv/json`, `new_candidates_to_review.csv`: dữ liệu nguồn, audit và quyết định; `audit_transform_probes.csv` giữ kết quả đo giới hạn công cụ sàng lọc trước đây.
-- `audit_evidence/`: giữ ảnh exact duplicate AlfaRomeo, near-duplicate LandRover (test/train và train/train), cả bốn cặp uncertain, hai đối chiếu Saab dễ nhầm; giữ năm ảnh `uncertain_*.png` và `uncertain_orb.csv` của lần xem thủ công trước. Lý do, người xem và SHA của mọi cặp vẫn có trong `audit.csv` và config v3.
-- `split_manifest.csv`, `*_folds*.csv`, `manifest_changes_v2.csv`: ảnh được giữ, group ID và phân chia cố định.
-- `experiment_protocol.json`, `main_selection.json`, `selection_before_test.json`, `final_selection/`, `outer_*_selection/`, `nested_*`, `supplementary_*`, các bảng/đồ thị CV: quy trình và bằng chứng lựa chọn tham số.
-- `main_*`, `improved_*`, `test_summary.csv`, `bootstrap_intervals.csv`, `paired_outcomes.json`: predictions, metrics, confusion matrix và phân tích kết quả.
-- `configs/edge_error_observations_v3.csv`: toàn bộ 120 quan sát thủ công, tag và giả thuyết. Giữ `error_tag_summary.csv`, contact sheet đầu tiên, hai hình KNN #0/#100 và các bảng láng giềng/phiếu bầu. Các hình tiền xử lý/detector/alignment, confusion matrix chuẩn hóa và bảng profile phục vụ báo cáo.
-- `environment_versions.json`, `requirements-tested.txt`: môi trường lần thực nghiệm gốc. Protocol gốc có mục timing; phần trình bày hiện tại bỏ benchmark lặp và không tái tạo timing.
-
-Ba tệp `cs231_v2/audit.csv`, `split_manifest.csv`, `split_manifest.meta.json` giữ làm đầu vào lịch sử cho audit v3. Các kết quả ở thư mục `edge_knn_results/` gốc, modules/tests dùng chung và cấu hình official được giữ vì CNN/SVM còn tham chiếu. Quyết định audit và quan sát lỗi v3 nằm trong `configs/`.
-
-Source Edge-KNN còn ba module: `edge_v3_audit.py` cho audit/manifest, `edge_v3.py` cho đặc trưng và CV, `edge_v3_analysis.py` cho ablation và đánh giá. Đã bỏ pipeline audit v2, module kiểm chứng tổng hợp, script replay riêng, bản sao source, lịch sử provenance, execution log, self-assessment và báo cáo trùng lặp.
-
-## Hình tái tạo và phụ thuộc còn lại
-
-Notebook không tạo toàn bộ ảnh audit trong mỗi lần chạy. Khi cần xem một cặp, dùng ngay hàm hiện có trong notebook:
-
-```python
-render_evidence(audit[audit.relation.eq("uncertain")], DATA_ROOT, OUT)
-# Hoặc render_evidence(audit, DATA_ROOT, OUT) để dựng đủ mọi cặp.
-```
-
-Các PNG theo mã cặp chỉ ghép lại hai ảnh gốc kèm nhãn/quan hệ; contact sheet audit cũ không có chú giải riêng ngoài metadata đã lưu nên không giữ bản trùng. `.gitignore` bỏ qua ảnh audit sinh thêm, các trang lỗi sau trang đầu, hình KNN ngoài #0/#100 và confusion matrix dạng counts. `error_gallery()` và `nearest_neighbor_analysis()` vẫn dựng đầy đủ ảnh khi chạy notebook; mọi ảnh đều dùng dataset root hiện tại. Quyết định và ghi chú đánh giá thủ công không bị xóa.
-
-Bỏ các bản tổng hợp trùng: `knn_cv_all.csv` được ghép từ bốn bảng `final_selection/*_knn_folds.csv`; `detector_parameter_summary.csv` và `supplementary_matched_deltas.csv` tính trực tiếp từ các bảng folds; `error_analysis.csv` trùng config quan sát lỗi; `error_analysis_sample.csv` là mẫu chưa gắn ghi chú, có thể dựng lại từ predictions và seed. Notebook hiển thị các tổng hợp cần thiết mà không yêu cầu các CSV này.
-
-Rà soát dependency không tìm thấy module/script/config/test Edge-KNN legacy độc lập còn lại để xóa: ba module v3 và runner hiện dùng trực tiếp; các module và tests khác phục vụ pipeline chung/SVM, CNN đọc manifest, final folds, cấu hình khóa, predictions, bảng LoG và nested summary. Giữ nguyên các thành phần đó và ba artifact v2.
+Môi trường tái lập: Python 3.14.7, numpy 2.2.6, pandas 2.3.2, sklearn 1.6.1, OpenCV 5.0.0; xem `cs231_v3/requirements-tested.txt`. Có thể xóa `cs231_joint/feature_cache/` để tính lại ảnh, giữ audit/manifest/folds và các artifact khóa. Nếu đổi dữ liệu/lưới/quy trình, dùng phiên bản kết quả mới thay vì sửa artifact đã khóa.

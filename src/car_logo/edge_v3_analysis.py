@@ -14,7 +14,7 @@ from threadpoolctl import threadpool_limits
 from .edge_v3_audit import write_locked
 from .edge_v3 import (SIZE,SEED,ALIGNMENT,FEATURE_VERSION,canonical,read_rgb,resize_real,
                      edge_image,feature_matrix,folds,evaluate_cv,scores)
-
+from .edge_v3 import load_folds
 
 def profile_images(frame):
     rows=[]
@@ -41,7 +41,7 @@ def add_bins(profile,bins):
 
 
 def matched_supplements(dev,choices,out,manifest_sha):
-    split=folds(dev,5);rows=[];candidates=[]
+    split = load_folds(dev, out / "final_cv_folds.csv");rows=[];candidates=[]
     for item in choices:
         base=item['config']
         base_rows=None
@@ -68,7 +68,8 @@ def matched_supplements(dev,choices,out,manifest_sha):
     return results,selected
 
 
-def lock_test(main,improved,out,manifest_sha,bins):
+def lock_test(main,improved,out,manifest_sha,bins,
+              selection='development CV only; staged main search; stable matched supplementary gain'):
     configs=[main]
     if improved!=main:configs.append(improved)
     data=dict(manifest_sha256=manifest_sha,feature_version=FEATURE_VERSION,seed=42,
@@ -76,7 +77,7 @@ def lock_test(main,improved,out,manifest_sha,bins):
         protocol_sha256=sha256((out/'experiment_protocol.json').read_bytes()).hexdigest(),
         folds_sha256=sha256((out/'final_cv_folds.csv').read_bytes()).hexdigest(),
         main_selection_sha256=sha256((out/'main_selection.json').read_bytes()).hexdigest(),
-        selection='development CV only; staged main search; stable matched supplementary gain',
+        selection=selection,
         refit='all development',test_history='previously observed in project')
     write_locked(out/'selection_before_test.json',(canonical(data)+'\n').encode())
     return data

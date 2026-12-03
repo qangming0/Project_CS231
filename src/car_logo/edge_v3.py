@@ -202,6 +202,53 @@ def folds(frame,n=5,seed=42):
     assert sorted(np.concatenate([b for a,b in result]))==list(range(len(frame)))
     return result
 
+def load_folds(frame, path):
+    """Đọc lại các fold đã lưu, không tạo split mới."""
+    saved = pd.read_csv(path, dtype=str, keep_default_na=False)
+
+    lookup = {
+        p: i for i, p in enumerate(frame.relative_path)
+    }
+
+    assert frame.relative_path.is_unique
+    assert set(saved.relative_path) == set(lookup)
+
+    result = []
+
+    for _, part in saved.groupby("fold", sort=True):
+        assert not part.relative_path.duplicated().any()
+
+        train = np.array([
+            lookup[p] for p in part.loc[
+                part.partition == "train", "relative_path"
+            ]
+        ])
+
+        val = np.array([
+            lookup[p] for p in part.loc[
+                part.partition == "validation", "relative_path"
+            ]
+        ])
+
+        assert len(train) + len(val) == len(frame)
+        assert not set(train) & set(val)
+
+        assert not (
+            set(frame.iloc[train].group_id)
+            & set(frame.iloc[val].group_id)
+        )
+
+        for col in ["label", "group_id"]:
+            current = frame.set_index("relative_path")[col]
+            assert part.relative_path.map(current).astype(str).equals(
+                part[col].astype(str)
+            )
+
+        result.append((train, val))
+
+    assert sorted(np.concatenate([v for _, v in result])) == list(range(len(frame)))
+
+    return result
 
 def config(detector,padding='P0',params=None,**extra):
     if params is None:params={'sigma':1.} if detector=='log' else {'sigma':1.,'low':100,'high':200} if detector=='canny' else {}
