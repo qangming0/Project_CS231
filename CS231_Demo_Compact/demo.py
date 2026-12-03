@@ -19,6 +19,7 @@ def ready():
 
 
 def main():
+    os.environ['PYTHONUTF8'] = '1'
     if not ready():
         env = ROOT / '.demo-venv'
         python = env / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')

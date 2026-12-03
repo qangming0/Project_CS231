@@ -4,6 +4,7 @@ Chạy tại thư mục này: streamlit run frontend.py --server.port 8502
 from pathlib import Path
 from html import escape
 import hashlib
+import io
 import json
 import streamlit as st
 
@@ -20,30 +21,48 @@ def backend(source):
             exec(compile(''.join(cell['source']), str(NOTEBOOK), 'exec'), namespace)
     return namespace
 
-source = NOTEBOOK.read_text()
+source = NOTEBOOK.read_text(encoding='utf-8')
 revision = hashlib.sha256(source.encode()).hexdigest()[:10]
 b = backend(source)
 np, pd, plt = b['np'], b['pd'], b['plt']
-st.markdown('<style>' + (ROOT / 'interface.css').read_text() + '</style>', unsafe_allow_html=True)
+st.markdown('<style>' + (ROOT / 'interface.css').read_text(encoding='utf-8') + '</style>', unsafe_allow_html=True)
 st.markdown('<header class="labhead"><strong>Car Logo Lab</strong><span>CS231 / Thị giác máy tính</span></header>', unsafe_allow_html=True)
 page = st.segmented_control('Không gian làm việc', ['So sánh', 'Đặc trưng', 'Thay tham số', 'Kết quả & lỗi'],
                 default='So sánh', label_visibility='collapsed', key='workspace') or 'So sánh'
 
+DEFAULT_METHODS = ['edge_rgb', 'hog_svm', 'resnet']
+EDGE_METHODS = ('edge_gray', 'edge_rgb')
+CNN_METHODS = ('simple', 'resnet')
+
+
+def method_picker(scope):
+    if 'methods' not in st.session_state:
+        st.session_state.methods = list(DEFAULT_METHODS)
+    chosen = st.pills('Phương pháp', list(b['NAMES']), selection_mode='multi', default=st.session_state.methods,
+                      format_func=b['NAMES'].get, key='methods_'+scope)
+    st.session_state.methods = [key for key in b['NAMES'] if key in chosen]
+    if not st.session_state.methods:
+        st.info('Chọn ít nhất một phương pháp.'); st.stop()
+    return st.session_state.methods
+
+
 def selected_image():
     """Một lựa chọn ảnh dùng chung giữa các trang; upload không lưu vĩnh viễn."""
-    origin = st.radio('Nguồn ảnh', ['Official test', 'Web 100', 'Tải ảnh lên'], horizontal=True, key='source')
-    if origin == 'Tải ảnh lên':
-        upload = st.file_uploader('Ảnh JPEG / PNG', type=['jpg', 'jpeg', 'png'])
-        if upload is None:
-            st.info('Chọn một ảnh để tiếp tục.'); st.stop()
-        return b['open_image'](upload.getvalue()), upload.name, None
-    table = b['test'] if origin == 'Official test' else pd.read_csv(ROOT/'data/web100/manifest.csv')
-    left, right = st.columns([1, 2])
-    label = left.selectbox('Hãng thật', sorted(table.label.unique()), key='image_label_'+origin)
-    rows = table[table.label.eq(label)]
-    # Manifest web dùng cột relative_path hoặc local_path; đường dẫn được giữ trong data/web100.
-    path_column = next(c for c in ('relative_path', 'filename', 'local_path', 'path') if c in rows.columns)
-    path = right.selectbox('Ảnh', rows[path_column].tolist(), format_func=lambda value: Path(value).name, key='image_path_'+origin)
+    source_col, pick_col = st.columns([1, 2], gap='medium', vertical_alignment='bottom')
+    origin = source_col.radio('Nguồn ảnh', ['Official test', 'Web 100', 'Tải ảnh lên'], horizontal=True, key='source')
+    with pick_col:
+        if origin == 'Tải ảnh lên':
+            upload = st.file_uploader('Ảnh JPEG / PNG', type=['jpg', 'jpeg', 'png', 'webp'], label_visibility='collapsed')
+            if upload is None:
+                st.info('Chọn một ảnh để tiếp tục.'); st.stop()
+            return b['open_image'](upload.getvalue()), upload.name, None
+        table = b['test'] if origin == 'Official test' else pd.read_csv(ROOT/'data/web100/manifest.csv')
+        left, right = st.columns([1, 2])
+        label = left.selectbox('Hãng thật', sorted(table.label.unique()), key='image_label_'+origin)
+        rows = table[table.label.eq(label)]
+        # Manifest web dùng cột relative_path hoặc local_path; đường dẫn được giữ trong data/web100.
+        path_column = next(c for c in ('relative_path', 'filename', 'local_path', 'path') if c in rows.columns)
+        path = right.selectbox('Ảnh', rows[path_column].tolist(), format_func=lambda value: Path(value).name, key='image_path_'+origin)
     base = b['IMAGE_ROOT'] if origin == 'Official test' else ROOT/'data/web100'
     return b['open_image'](base/path), path, label
 
@@ -113,119 +132,152 @@ def sample_predictions(origin):
         index='filename', columns='model', values='predicted')
 
 def classify():
-    st.title('So sánh dự đoán')
-    controls, preview = st.columns([1.4, 1], gap='large')
-    with controls:
-        image, name, truth = selected_image()
-        selected = st.pills('Phương pháp', list(b['NAMES']), selection_mode='multi',
-            default=['edge_rgb', 'hog_svm', 'resnet'], format_func=b['NAMES'].get)
+    image, name, truth = selected_image()
+    selected = method_picker('classify')
+    origin = st.session_state.source
+    recorded = sample_predictions(origin) if truth is not None else None
+    image_key = (revision, image.size, hashlib.sha256(image.tobytes()).digest())
+    if st.session_state.get('current_image_key') != image_key:
+        st.session_state.current_image_key = image_key
+        st.session_state.current_predictions = {}
+    preview, board = st.columns([1, 2.6], gap='large')
     with preview:
-        view = st.segmented_control('Quan sát ảnh', ['Ảnh gốc', 'LoG', 'HOG'], default='Ảnh gốc', label_visibility='collapsed')
+        offered = ['Ảnh gốc'] + (['LoG'] if any(k in selected for k in (*EDGE_METHODS, 'log_svm')) else []) \
+            + (['HOG'] if 'hog_svm' in selected else [])
+        view = 'Ảnh gốc'
+        if len(offered) > 1:
+            view = st.segmented_control('Quan sát ảnh', offered, default='Ảnh gốc', label_visibility='collapsed',
+                                        key='view_'+'_'.join(offered)) or 'Ảnh gốc'
         shown = image
         if view in ('LoG', 'HOG'):
             views = b['feature_views'](image)
             values = views['maps']['log'] if view == 'LoG' else views['hog_image']
             shown = (values - values.min()) / max(float(values.max()-values.min()), 1e-12)
-        st.image(shown, width=230)
-        st.caption(f'{Path(name).name}  ·  {image.width} × {image.height} px')
-    if not selected:
-        st.info('Chọn ít nhất một phương pháp để so sánh.')
-        return
-    origin = st.session_state.source
-    recorded = sample_predictions(origin) if truth is not None else None
-    st.subheader('Kết quả phân loại')
-    image_key = (revision, image.size, hashlib.sha256(image.tobytes()).digest())
-    if st.session_state.get('current_image_key') != image_key:
-        st.session_state.current_image_key = image_key
-        st.session_state.current_predictions = {}
+        st.image(shown, width=220)
+        st.caption(f'{Path(name).name} · {image.width} × {image.height} px')
     live = {}
-    for key in selected:
-        available, reason = b['model_status'](key)
-        if available:
-            with st.spinner(f"Đang tính {b['NAMES'][key]}…"):
-                if key not in st.session_state.current_predictions:
-                    st.session_state.current_predictions[key] = b['predict_live'](key, image)
-                result = st.session_state.current_predictions[key]
-            live[key] = result
-            label = result['predicted']
-            provenance = f"Trực tiếp · {result['seconds'] * 1000:.1f} ms"
-        elif recorded is not None and name in recorded.index and key in recorded and pd.notna(recorded.at[name,key]):
-            label = str(recorded.at[name,key])
-            provenance = 'Dự đoán đã lưu'
-        else:
-            label = 'Chưa có dự đoán'
-            provenance = reason
-        agreement = ('Đúng' if truth == label else 'Sai') if truth and label != 'Chưa có dự đoán' else '—'
-        st.markdown(f'<div class="resultline"><span>{escape(b["NAMES"][key])}</span>'
-                    f'<strong>{escape(label)}</strong><small>{escape(provenance)}</small>'
-                    f'<span class="agreement">{agreement}</span></div>', unsafe_allow_html=True)
+    with board:
+        st.markdown('<div class="resultline head"><span>Phương pháp</span><span>Dự đoán</span>'
+                    '<span>Nguồn</span><span class="agreement">Kết quả</span></div>', unsafe_allow_html=True)
+        for key in selected:
+            available, reason = b['model_status'](key)
+            if available:
+                with st.spinner(f"Đang tính {b['NAMES'][key]}…"):
+                    if key not in st.session_state.current_predictions:
+                        st.session_state.current_predictions[key] = b['predict_live'](key, image)
+                    result = st.session_state.current_predictions[key]
+                live[key] = result
+                label = result['predicted']
+                provenance = f"Trực tiếp · {result['seconds'] * 1000:.1f} ms"
+            elif recorded is not None and name in recorded.index and key in recorded and pd.notna(recorded.at[name,key]):
+                label = str(recorded.at[name,key])
+                provenance = 'Dự đoán đã lưu'
+            else:
+                label = 'Chưa có dự đoán'
+                provenance = reason
+            agreement = ('Đúng' if truth == label else 'Sai') if truth and label != 'Chưa có dự đoán' else '—'
+            tone = {'Đúng': ' ok', 'Sai': ' bad'}.get(agreement, '')
+            st.markdown(f'<div class="resultline"><span>{escape(b["NAMES"][key])}</span>'
+                        f'<strong>{escape(label)}</strong><small>{escape(provenance)}</small>'
+                        f'<span class="agreement{tone}">{agreement}</span></div>', unsafe_allow_html=True)
     if live:
         with st.expander('Điểm số và bằng chứng dự đoán'):
-            key = st.selectbox('Xem chi tiết', list(live), format_func=b['NAMES'].get)
+            key = st.selectbox('Xem chi tiết', list(live), format_func=b['NAMES'].get, key='detail_'+'_'.join(live))
             result = live[key]
             st.caption(result['kind'])
-            st.bar_chart(result['scores'].set_index('label'), horizontal=True)
+            st.bar_chart(result['scores'].set_index('label'), horizontal=True, height=220)
             neighbors = result['neighbors']
             if neighbors is not None:
-                cols = st.columns(3)
+                cols = st.columns(6)
                 for i, row in enumerate(neighbors.itertuples()):
-                    cols[i % 3].image(b['open_image'](b['IMAGE_ROOT']/row.relative_path),
-                        caption=f'{row.label} · d={row.distance:.4f} · w={row.weight:.2f}', width=140)
+                    cols[i % 6].image(b['open_image'](b['IMAGE_ROOT']/row.relative_path),
+                        caption=f'{row.label} · d={row.distance:.4f} · w={row.weight:.2f}', width=120)
                 st.dataframe(neighbors, width='stretch')
-            if key in ('simple','resnet'):
+            if key in CNN_METHODS:
                 explanation = b['gradcam'](key,image)
-                st.image(explanation['overlay'],caption=f"Grad-CAM · {explanation['target']}",width=400)
+                st.image(explanation['overlay'],caption=f"Grad-CAM · {explanation['target']}",width=320)
     with st.expander('Xem đặc trưng của ảnh này'):
-        render_features(image)
+        render_features(image, selected)
 
 def features():
     st.title('Từ ảnh đến vector đặc trưng')
     image, _, _ = selected_image()
-    render_features(image)
+    render_features(image, method_picker('features'))
 
-def render_features(image):
+def render_features(image, selected):
+    edge = [k for k in selected if k in EDGE_METHODS]
+    svm = [k for k in selected if k in b['SVM_MODELS']]
+    if any(k in CNN_METHODS for k in selected):
+        st.caption('CNN tự học đặc trưng từ ảnh 128×128, không có vector đặc trưng thủ công; '
+                   'Grad-CAM nằm trong phần "Điểm số và bằng chứng dự đoán" của trang So sánh.')
+    if not edge and not svm:
+        return
     with st.spinner('Trích đặc trưng…'):
         views = b['feature_views'](image)
-    cols = st.columns(4)
-    for col, key in zip(cols, ['original', 'resized', 'padded', 'aligned']):
-        col.image(views[key], caption={'original':'Ảnh gốc','resized':'Resize','padded':'Padding','aligned':'Căn chỉnh PCA'}[key], width=220)
-    st.caption('Resize cạnh dài 128 → padding replicate → căn chỉnh PCA nếu góc nhỏ và ổn định. Các cạnh bên dưới tính trên vùng ảnh thật, không lấy viền padding.')
-    fig, axes = plt.subplots(1, 4, figsize=(12, 3))
-    for ax, (key, value) in zip(axes, views['maps'].items()):
-        ax.imshow(value, cmap='gray'); ax.set_title(key); ax.axis('off')
-    st.pyplot(fig); plt.close(fig)
-    fig, axes = plt.subplots(1, 3, figsize=(15, 3))
-    axes[0].plot(views['projection']); axes[0].set_title('Projection cạnh · 256 chiều · L2 norm')
-    axes[1].imshow(views['hog_image'], cmap='gray'); axes[1].set_title(f"HOG · {len(views['hog_vector'])} chiều"); axes[1].axis('off')
-    axes[2].bar(range(len(views['hsv_vector'])), views['hsv_vector'], width=1.0)
-    axes[2].set_title(f"HSV 8×8×8 · {len(views['hsv_vector'])} chiều · L2 norm")
-    st.pyplot(fig); plt.close(fig)
-    st.caption('Hiển thị dùng cấu hình baseline trong notebook; hình cạnh được chuẩn hóa độ sáng chỉ để xem. '
-               'HOG và HSV là đúng vector đưa vào SVM.')
+    if edge:
+        cols = st.columns(4)
+        for col, key in zip(cols, ['original', 'resized', 'padded', 'aligned']):
+            col.image(views[key], caption={'original':'Ảnh gốc','resized':'Resize','padded':'Padding','aligned':'Căn chỉnh PCA'}[key], width=150)
+        cols = st.columns(4)
+        for col, (key, value) in zip(cols, views['maps'].items()):
+            shown = (value - value.min()) / max(float(value.max() - value.min()), 1e-12)
+            col.image(shown, caption=f'Cạnh · {key}', width=150, clamp=True)
+        st.caption('Edge-KNN: resize cạnh dài 128 → padding replicate → căn chỉnh PCA nếu góc nhỏ và ổn định; '
+                   'cạnh tính trên vùng ảnh thật, không lấy viền padding. Hiển thị theo cấu hình baseline, độ sáng chuẩn hóa chỉ để xem.')
+    panels = (['projection'] if edge else []) + [k for k in ('log_svm', 'hog_svm', 'hsv_svm') if k in svm]
+    for col, panel in zip(st.columns(4), panels):
+        fig, ax = plt.subplots(figsize=(3.4, 2.5))
+        if panel == 'projection':
+            ax.plot(views['projection'], linewidth=1); title = 'Edge-KNN · projection 256 chiều'
+        elif panel == 'log_svm':
+            vector = b['svm_vector'](image, 'log')
+            ax.plot(vector, linewidth=1); title = f'LoG + SVM · {len(vector)} chiều'
+        elif panel == 'hog_svm':
+            ax.imshow(views['hog_image'], cmap='gray'); ax.axis('off'); title = f"HOG + SVM · {len(views['hog_vector'])} chiều"
+        else:
+            ax.bar(range(len(views['hsv_vector'])), views['hsv_vector'], width=1.0); title = f"HSV + SVM · {len(views['hsv_vector'])} chiều"
+        ax.set_title(title, fontsize=9); ax.tick_params(labelsize=7)
+        fig.tight_layout()
+        buffer = io.BytesIO(); fig.savefig(buffer, format='png', dpi=160); plt.close(fig)
+        col.image(buffer.getvalue(), width='stretch')
+    if svm:
+        st.caption('Vector của SVM là đúng vector đưa vào mô hình (đã chuẩn hóa L2).')
 
 
 def results():
     st.title('Kết quả thực nghiệm')
+    selected = method_picker('results')
     metrics, predictions = b['recorded_results']()
-    st.write(f'Official test · 2.000 ảnh · kết quả frozen của {len(metrics)} phương pháp')
-    st.dataframe(metrics.set_index('model')[['accuracy','macro_precision','macro_recall','macro_f1','correct']].style.format({k:'{:.2%}' for k in ['accuracy','macro_precision','macro_recall','macro_f1']}), width='stretch')
-    key = st.selectbox('Xem dự đoán và confusion matrix', list(b['NAMES']), format_func=b['NAMES'].get)
-    st.caption('Kết quả CNN là kết quả đã lưu. Khả năng chạy live được kiểm tra riêng theo checkpoint local.')
+    chosen = metrics.set_index('key').loc[selected]
+    rates = ['accuracy','macro_precision','macro_recall','macro_f1']
+    st.caption(f'Official test · 2.000 ảnh · kết quả frozen của {len(chosen)}/{len(metrics)} phương pháp')
+    st.dataframe(chosen.set_index('model')[rates + ['correct']].style.format({k:'{:.2%}' for k in rates}), width='stretch')
     truth_col = next(c for c in ('label', 'truth', 'y_true') if c in predictions.columns)
-    cm = b['confusion_matrix'](predictions[truth_col], predictions[key], labels=b['CLASSES'])
-    fig, ax = plt.subplots(figsize=(11, 9))
-    ax.imshow(cm, cmap='Blues'); ax.set_xticks(range(40), b['CLASSES'], rotation=90, fontsize=7)
-    ax.set_yticks(range(40), b['CLASSES'], fontsize=7); ax.set_xlabel('Dự đoán'); ax.set_ylabel('Nhãn thật')
-    st.pyplot(fig); plt.close(fig)
-    errors = predictions[predictions[truth_col] != predictions[key]]
-    st.write(f'{len(errors)} ảnh dự đoán sai')
-    st.dataframe(errors, width='stretch')
+    left, right = st.columns([1.25, 1], gap='large')
+    with left:
+        key = st.selectbox('Confusion matrix và ảnh sai của', selected, format_func=b['NAMES'].get, key='cm_'+'_'.join(selected))
+        cm = b['confusion_matrix'](predictions[truth_col], predictions[key], labels=b['CLASSES'])
+        fig, ax = plt.subplots(figsize=(7.5, 6.3))
+        ax.imshow(cm, cmap='Blues'); ax.set_xticks(range(40), b['CLASSES'], rotation=90, fontsize=6)
+        ax.set_yticks(range(40), b['CLASSES'], fontsize=6); ax.set_xlabel('Dự đoán', fontsize=8); ax.set_ylabel('Nhãn thật', fontsize=8)
+        plt.tight_layout()
+        st.pyplot(fig); plt.close(fig)
+        if key in CNN_METHODS:
+            st.caption('Kết quả CNN là kết quả đã lưu. Khả năng chạy live được kiểm tra riêng theo checkpoint local.')
+    with right:
+        errors = predictions[predictions[truth_col] != predictions[key]]
+        st.markdown(f'**{len(errors)} ảnh dự đoán sai** · {b["NAMES"][key]}')
+        shown = errors[['relative_path', truth_col, *selected]].rename(columns={**b['NAMES'], 'relative_path': 'Ảnh', truth_col: 'Nhãn thật'})
+        shown['Ảnh'] = shown['Ảnh'].map(lambda value: Path(value).name)
+        st.dataframe(shown, width='stretch', height=560, hide_index=True)
     with st.expander('Web 100 · kiểm tra ngoài miền dữ liệu'):
         st.caption('100 ảnh tìm trên mạng, chưa crop. Không dùng bộ này để chọn K, σ hoặc C.')
-        st.dataframe(pd.read_csv(ROOT/'data/web100/summary.csv'), width='stretch')
+        web = pd.read_csv(ROOT/'data/web100/summary.csv')
+        st.dataframe(web[web.model.isin(selected)], width='stretch', hide_index=True)
         st.image(str(ROOT/'data/web100/contact_sheet.jpg'), caption='100 ảnh web đã kiểm tra')
-    with st.expander('Thí nghiệm bổ sung đã lưu'):
-        st.dataframe(pd.read_csv(ROOT/'data/results/ablation.csv'), width='stretch')
+    if any(k in EDGE_METHODS for k in selected):
+        with st.expander('Thí nghiệm bổ sung của Edge-KNN'):
+            st.dataframe(pd.read_csv(ROOT/'data/results/ablation.csv'), width='stretch')
 
 try:
     {'Thay tham số': comparison, 'So sánh': classify, 'Đặc trưng': features, 'Kết quả & lỗi': results}[page]()
